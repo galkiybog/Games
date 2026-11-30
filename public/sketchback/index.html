@@ -418,6 +418,9 @@ body{background-image:none}
 .lobt .lnm b{font-weight:500;font-size:var(--f-md);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .lobt li.me .lnm b{font-weight:700}.lobt .lnm small{font-size:var(--f-xs);color:var(--mute)}.lobt .lnm small:empty{display:none}
 .lst{font-size:var(--f-xs);font-weight:600;color:var(--mute);padding:4px 10px;border-radius:12px;background:color-mix(in srgb,var(--line) 70%,transparent);flex:none}
+.lst.off{color:var(--bad);background:color-mix(in srgb,var(--bad) 12%,transparent)}
+.lkick{width:36px;height:36px;min-height:0;padding:0;border-radius:18px;border:0;background:transparent;color:var(--mute);display:grid;place-items:center;flex:none;font-size:var(--f-xs);font-weight:600}
+.lkick.sure{width:auto;padding:0 12px;background:var(--bad);color:#fff}
 .lst.ok{color:var(--ok);background:color-mix(in srgb,var(--ok) 14%,transparent)}.lst:empty{display:none}
 .lgrip{width:44px;height:44px;display:grid;place-items:center;color:var(--mute);touch-action:none;cursor:grab;flex:none}
 .lobme{font-size:var(--f-xs);color:var(--mute);margin:8px 6px 0}.lobme button{all:unset;color:var(--blue);font-weight:500;cursor:pointer;text-decoration:underline;text-underline-offset:2px}
@@ -426,6 +429,7 @@ body{background-image:none}
 .lobset i{font-style:normal;font-size:22px;color:var(--mute)}.lobset:disabled i{display:none}.lobset:disabled{opacity:1}
 html.lobon #veil{z-index:31}html.lobon #setSheet{z-index:32}html.lobon #veil2{z-index:33}html.lobon .sheet.subsh{z-index:34}
 .lobhint{color:var(--mute);font-size:var(--f-sm);margin:14px 6px 0;text-align:center;text-wrap:balance}
+.lob.gone .lobin>:not(.lobh):not(.lobmsg):not(.lobhint):not(.lobf){display:none}.lob.gone .lobmsg{font-size:var(--f-md);margin-top:16px}
 .lobmsg{color:var(--bad);font-size:var(--f-sm);font-weight:500;margin:8px 6px 0}
 .lobf{margin-top:auto;position:sticky;bottom:0;padding:20px 0 calc(16px + env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;gap:4px;background:linear-gradient(transparent,var(--bg) 22px)}
 .lobf .nxgo:disabled{opacity:.45;box-shadow:none}.lobf .nxgo.done{background:var(--paper);color:var(--ink);box-shadow:0 0 0 1px var(--line)}
@@ -949,7 +953,7 @@ addEventListener('resize',()=>{if(!$('draw').hidden)sizeDC();if(!$('bd').hidden)
 
 // ---- полотно подсчёта ----
 let bsel=-1,bt={x:0,y:0,s:1},bdim={w:1,h:1};const CW=220;
-function openBoard(){const r=R();$('bd').hidden=false;document.documentElement.classList.add('lock');bsel=-1;pickOpen=-1;const lm=!r.draw;$('bview').hidden=lm;$('blist').hidden=!lm;
+function openBoard(){const r=R();$('bd').hidden=false;document.documentElement.classList.add('lock');bsel=(onlSelShared(r)&&ost.sel&&ost.sel.k===rounds.length-1)?ost.sel.i:-1;pickOpen=-1;const lm=!r.draw;$('bview').hidden=lm;$('blist').hidden=!lm;
   if(lm)buildList();else{buildBoard();fitBoard()}renderBoardUI()}
 function buildList(){const r=R();$('blist').innerHTML=r.w.map((w,i)=>`<button class="lrow" data-i="${i}"><span class="ln">${i+1}</span><span class="lw"></span><span class="lr"></span></button>`).join('')}
 function paintRows(){const r=R();if(!r)return;document.querySelectorAll('#blist .lrow').forEach(c=>{const i=+c.dataset.i,q=qOf(r,i),win=winner(r,i),ov=r.o&&r.o[i]!=null,shown=!hidden||revealed.has(i)||q||ov;
@@ -986,12 +990,12 @@ function renderBoardUI(){const r=R();if(!r)return;const n=qs(r).length,lim=limit
 $('bact').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
   const a_=b.id==='bgain'?'more':b.dataset.a;if(!a_)return;
   const r_=R(),was=qs(r_).length>=limit(r_);if((a_==='ok'||a_==='bad'||a_==='give'||a_==='more')&&!onlCanJudge(r_))return;if(act(r_,bsel,a_,b.dataset.t)===false)return;if(a_==='ok'||a_==='bad'||a_==='give')onlSend({t:'act',k:rounds.indexOf(r_),i:bsel,a:a_,tt:b.dataset.t});if(a_==='ok'||a_==='bad'||a_==='give'){gainUntil=Date.now()+1800;clearTimeout(gainT);gainT=setTimeout(renderBoardUI,1850)}
-  if(!was&&qs(r_).length>=limit(r_)){renderBoardUI();setTimeout(()=>{bsel=-1;pickOpen=-1;renderBoardUI()},900)}renderBoardUI();paintStage()});
+  if(!was&&qs(r_).length>=limit(r_)){renderBoardUI();setTimeout(()=>{setSel(-1);renderBoardUI()},900)}renderBoardUI();paintStage()});
 {const B=$('bact');let y0=null,dy=0;
   B.addEventListener('touchstart',e=>{if(e.target.closest('.pick'))return;y0=e.touches[0].clientY;dy=0;B.style.transition='none'},{passive:true});
   B.addEventListener('touchmove',e=>{if(y0==null)return;dy=Math.max(0,e.touches[0].clientY-y0);if(dy>4)e.preventDefault();B.style.transform=`translateY(${dy}px)`},{passive:false});
-  B.addEventListener('touchend',()=>{if(y0==null)return;y0=null;void B.offsetHeight;if(dy>50){B.style.transition='transform .2s cubic-bezier(.3,.6,.4,1),opacity .2s';B.style.transform='translateY(140px)';B.style.opacity='0';setTimeout(()=>{B.style.transition='none';bsel=-1;pickOpen=-1;renderBoardUI();B.style.opacity='';B.style.transform='';void B.offsetHeight;B.style.transition=''},210)}else{B.style.transition='transform .2s';B.style.transform=''}})}
-$('blist').addEventListener('click',e=>{const b=e.target.closest('.lrow');const i=b?+b.dataset.i:-1;bsel=(i===bsel)?-1:i;pickOpen=-1;renderBoardUI()});
+  B.addEventListener('touchend',()=>{if(y0==null)return;y0=null;void B.offsetHeight;if(dy>50){B.style.transition='transform .2s cubic-bezier(.3,.6,.4,1),opacity .2s';B.style.transform='translateY(140px)';B.style.opacity='0';setTimeout(()=>{B.style.transition='none';if(onlCanSel(R()))setSel(-1);else{bsel=-1;pickOpen=-1}renderBoardUI();B.style.opacity='';B.style.transform='';void B.offsetHeight;B.style.transition=''},210)}else{B.style.transition='transform .2s';B.style.transform=''}})}
+$('blist').addEventListener('click',e=>{const b=e.target.closest('.lrow');const i=b?+b.dataset.i:-1;if(setSel((i===bsel)?-1:i)!==false)renderBoardUI()});
 $('bdAll').addEventListener('click',()=>{hidden=!hidden;revealed.clear();renderBoardUI()});
 $('bdClose').addEventListener('click',closeCard);$('bdOk').addEventListener('click',closeCard);$('bdDone').addEventListener('click',closeCard);
 {const v=$('bview'),P=new Map();let g0=null,moved=0;
@@ -1004,7 +1008,7 @@ $('bdClose').addEventListener('click',closeCard);$('bdOk').addEventListener('cli
     else if(g0.p){const dx_=ps[0].x-g0.p.x,dy_=ps[0].y-g0.p.y;moved=Math.max(moved,Math.abs(dx_)+Math.abs(dy_));bt={...g0.t,x:g0.t.x+dx_,y:g0.t.y+dy_}}
     applyBT()});
   const up=e=>{if(!P.has(e.pointerId))return;const single=P.size===1;P.delete(e.pointerId);snap();
-    if(single&&moved<8){const c=document.elementFromPoint(e.clientX,e.clientY);const cell=c&&c.closest('.cell');bsel=cell?(+cell.dataset.i===bsel?-1:+cell.dataset.i):-1;pickOpen=-1;renderBoardUI()}};
+    if(single&&moved<8){const c=document.elementFromPoint(e.clientX,e.clientY);const cell=c&&c.closest('.cell');if(!cell&&!onlCanSel(R()))return;if(setSel(cell?(+cell.dataset.i===bsel?-1:+cell.dataset.i):-1)!==false)renderBoardUI()}};
   v.addEventListener('pointerup',up);v.addEventListener('pointercancel',e=>{P.delete(e.pointerId);snap()});
   v.addEventListener('wheel',e=>{e.preventDefault();const p=rel(e);if(e.ctrlKey||Math.abs(e.deltaY)>Math.abs(e.deltaX)&&!e.shiftKey)zoomAt(Math.exp(-e.deltaY*.0015),p.x,p.y);else{bt.x-=e.deltaX;bt.y-=e.deltaY;applyBT()}},{passive:false});
   v.addEventListener('gesturestart',e=>e.preventDefault());}
@@ -1018,6 +1022,9 @@ function onlCanJudge(r){if(!ONLINE)return true;return onlIsDrawerOf(r)||!!ONLINE
 function onlViewer(){if(!ONLINE||!ost||ost.phase!=='draw')return false;const r=rounds[rounds.length-1];return !r||r.d!==onlMe()}
 function onlPt(p){if(!ONLINE)return;obuf.push(p[0],p[1]);oci=ci;if(!obufT)obufT=setTimeout(onlFlush,60)}
 function onlFlush(){clearTimeout(obufT);obufT=null;if(obuf.length){onlSend({t:'sp',ci:oci,pts:obuf});obuf=[]}}
+function onlSelShared(r){return !!ONLINE&&!!ost&&ost.phase==='count'&&!!r&&r===rounds[rounds.length-1]}
+function onlCanSel(r){if(!onlSelShared(r))return true;const me=onlMe();return me===r.d||me===nextAsker(r)||!!ONLINE.owner}
+function setSel(i){const r=R();if(onlSelShared(r)){if(!onlCanSel(r)){toast('Карточку выбирает «'+tn(nextAsker(r))+'» или «'+tn(r.d)+'»');return false}onlSend({t:'sel',i})}bsel=i;pickOpen=-1;return true}
 function onlCur(){if(ONLINE&&!onlViewer())onlSend({t:'cur',ci})}
 function unlockSpeech(){if(!ONLINE||!synth||ONLINE.unl)return;ONLINE.unl=1;try{const u=new SpeechSynthesisUtterance(' ');u.volume=0;synth.speak(u)}catch(e){}}
 function onlPaintDrawUI(r){if(!ONLINE)return;const v=onlViewer(),A=$('dart');$('dundo').hidden=v;A.hidden=!v;if(!v)return;
@@ -1037,9 +1044,11 @@ function onlEnterDraw(r,fresh){closeCard();$('lob').hidden=true;words=r.w;hidden
   else{ci=Math.min(oart,r.w.length-1);state=ost.dict.paused?'pause':'play';setBtns();if(fresh)say('Начали',1)}
   paintDraw();onlHint()}
 function onlMsg(m){
-  if(m.t==='err'){ONLINE.dead=1;$('lobMsg').textContent=m.m;$('lobMsg').hidden=false;$('lobGo').disabled=true;$('lobT').innerHTML='';$('lobHint').textContent='Попросите ссылку на новую комнату или играйте на одном телефоне.';try{ows.close()}catch(e){}return}
+  if(m.t==='err'){ONLINE.dead=1;$('lob').classList.add('gone');$('lobMsg').textContent=m.m;$('lobMsg').hidden=false;$('lobGo').disabled=true;$('lobT').innerHTML='';$('lobHint').textContent='Попросите ссылку на новую комнату или играйте на одном телефоне.';try{ows.close()}catch(e){}return}
   if(m.you&&m.you!==ome){ome=m.you;store.set('on.'+OQ,ome)}
   if(m.t==='full'||m.t==='state')return onlApply(m.st,m.t==='full');
+  if(m.t==='kicked'){ONLINE.dead=1;$('lob').classList.add('gone');ONLINE.kicked=1;try{ows.close()}catch(e){}onlStopLocal();closeCard();$('lob').hidden=false;$('lobMsg').textContent='Создатель комнаты удалил вашу команду.';$('lobMsg').hidden=false;$('lobT').innerHTML='';$('lobHint').textContent='';$('lobGo').disabled=false;$('lobGo').classList.remove('done');$('lobGo').textContent='Зайти снова';return}
+  if(m.t==='sel'){if(ost)ost.sel={k:m.k,i:m.i};if(!$('bd').hidden&&onlSelShared(R())){bsel=m.i;pickOpen=-1;renderBoardUI()}return}
   const r=rounds[rounds.length-1];if(!r||!ost||ost.phase!=='draw')return;
   if(m.t==='sb'||m.t==='sp'||m.t==='undo'){const P=r.pics&&r.pics[m.ci];if(!P)return;
     if(m.t==='sb')P.push(m.p.slice(0,2));else if(m.t==='sp'){if(P.length)P[P.length-1].push(...m.pts)}else P.pop();
@@ -1069,7 +1078,7 @@ function onlLobby(){if(!ONLINE||!ost||ONLINE.dead)return;const me=onlMe(),own=!!
   $('lobUrl').textContent=location.host+location.pathname+'?r='+OQ;
   const nm=$('lobName'),mt=ost.teams[me];if(mt&&document.activeElement!==nm){const tpl=/^Команда \d+$/.test(mt.name);nm.value=tpl?'':mt.name;nm.placeholder=tpl?mt.name:'Название команды'}
   if(!odrag)$('lobT').innerHTML=ost.teams.map((t,i)=>{const tags=[t.cid===ost.owner?'создал комнату':'',t.cid===ome?'вы':''].filter(Boolean).join(' · ');
-    return `<li data-cid="${esc(t.cid)}" class="${t.cid===ome?'me':''}"><span class="ln">${i+1}</span>${dot(i)}<span class="lnm"><b>${esc(t.name)}</b><small>${tags}</small></span>${lob&&t.cid!==ost.owner?`<span class="lst ${t.ready?'ok':''}">${t.ready?'готов':'ждём'}</span>`:''}${own&&lob&&ost.teams.length>1?`<span class="lgrip" aria-label="Перетащить, чтобы поменять порядок">${'<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 8h14M5 12h14M5 16h14"/></svg>'}</span>`:''}</li>`}).join('');
+    return `<li data-cid="${esc(t.cid)}" class="${t.cid===ome?'me':''}"><span class="ln">${i+1}</span>${dot(i)}<span class="lnm"><b>${esc(t.name)}</b><small>${tags}</small></span>${lob&&t.cid!==ost.owner?`<span class="lst ${t.off?'off':t.ready?'ok':''}">${t.off?'вышла':t.ready?'готов':'ждём'}</span>`:''}${own&&lob&&t.cid!==ost.owner?`<button class="lkick${ONLINE.kick===t.cid?' sure':''}" data-kick="${esc(t.cid)}" aria-label="Удалить команду ${esc(t.name)}">${ONLINE.kick===t.cid?'Удалить':'<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>'}</button>`:''}${own&&lob&&ost.teams.length>1?`<span class="lgrip" aria-label="Перетащить, чтобы поменять порядок">${'<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 8h14M5 12h14M5 16h14"/></svg>'}</span>`:''}</li>`}).join('');
   const wait=ost.teams.filter(t=>t.cid!==ost.owner&&!t.ready),G=$('lobGo');G.classList.remove('done');
   if(!lob){G.textContent='Вернуться к игре';G.disabled=false;$('lobHint').textContent='Игра уже идёт — новые команды подключиться не могут.'}
   else if(own){G.textContent='Начать игру';G.disabled=n2()||wait.length>0;
@@ -1096,12 +1105,14 @@ $('openOnl').addEventListener('click',()=>{if(ONLINE){closeCard();onlLobby();$('
   const A='abcdefghjkmnpqrstuvwxyz23456789',id=Array.from(crypto.getRandomValues(new Uint8Array(6)),b=>A[b%A.length]).join('');location.href=location.pathname+'?r='+id});
 $('onlChip').addEventListener('click',()=>{onlLobby();$('lob').hidden=false});
 $('lobX').addEventListener('click',()=>{$('lob').hidden=true});
+$('lobT').addEventListener('click',e=>{const b=e.target.closest('[data-kick]');if(!b||!ONLINE||!ONLINE.owner)return;const c=b.dataset.kick;
+  if(ONLINE.kick===c){ONLINE.kick=null;onlSend({t:'kick',cid:c})}else{ONLINE.kick=c;clearTimeout(ONLINE.kT);ONLINE.kT=setTimeout(()=>{ONLINE.kick=null;onlLobby()},3000)}onlLobby()});
 $('lobSet').addEventListener('click',()=>{if(!ONLINE||!ONLINE.owner)return;openSet()});
 $('lobMe').addEventListener('click',async e=>{if(!e.target.closest('#lobMeB'))return;const url=location.origin+location.pathname+'?r='+OQ+'&t='+OT;
   try{await navigator.clipboard.writeText(url);toast('Ваша ссылка скопирована — сохраните её')}catch(x){toast(url)}});
 new MutationObserver(()=>document.documentElement.classList.toggle('lobon',!$('lob').hidden)).observe($('lob'),{attributes:true,attributeFilter:['hidden']});
-$('lobExit').addEventListener('click',()=>{location.href=location.pathname});
-$('lobGo').addEventListener('click',()=>{unlockSpeech();if(!ost)return;if(ost.phase!=='lobby'){$('lob').hidden=true;return}
+$('lobExit').addEventListener('click',()=>{onlSend({t:'leave'});setTimeout(()=>{location.href=location.pathname},150)});
+$('lobGo').addEventListener('click',()=>{unlockSpeech();if(ONLINE.kicked){location.href=location.pathname+'?r='+OQ;return}if(!ost)return;if(ost.phase!=='lobby'){$('lob').hidden=true;return}
   if(ONLINE.owner)onlSend({t:'begin'});else{const t=ost.teams[onlMe()];onlSend({t:'ready',v:!(t&&t.ready)})}});
 $('lobName').addEventListener('input',()=>{const v=$('lobName').value;store.set('onlName',v.trim());clearTimeout(ONLINE.nT);ONLINE.nT=setTimeout(()=>onlSend({t:'name',name:v}),350)});
 $('lobName').addEventListener('keydown',e=>{if(e.key==='Enter')e.target.blur()});

@@ -16,6 +16,7 @@ export default {
 };
 
 const MAX_TEAMS = 8;
+const GRACE = 20000; // сколько ждать вернувшуюся команду в лобби, прежде чем убрать её из списка
 const clean = (s, n = 24) => String(s ?? "").replace(/[\u0000-\u001f<>]/g, "").trim().slice(0, n);
 
 export class Room extends DurableObject {
@@ -74,6 +75,32 @@ export class Room extends DurableObject {
   curRound() { return this.st.rounds[this.st.rounds.length - 1]; }
   others(r) { const o = []; for (let j = 1; j < r.n; j++) o.push((r.d + j) % r.n); return o; }
   limit(r) { return Math.min(r.w.length, r.k * (r.n - 1)); }
+  nextAsker(r) { const o = this.others(r); return o[(r.q || []).length % (r.n - 1)]; }
+  live(cid) { return this.ctx.getWebSockets().some((w) => w.readyState === 1 && (w.deserializeAttachment() || {}).cid === cid); }
+  drop(cid, kicked) {
+    const st = this.st, at = st.teams.findIndex((x) => x.cid === cid);
+    if (at < 0 || cid === st.owner || st.phase !== "lobby") return false;
+    const [t] = st.teams.splice(at, 1);
+    st.gone = (st.gone || []).filter((x) => x.cid !== cid);
+    if (!kicked) st.gone.push({ cid, no: t.no, name: t.name, at });
+    for (const w of this.ctx.getWebSockets()) {
+      const a = w.deserializeAttachment() || {};
+      if (a.cid === cid) { if (kicked) this.send(w, { t: "kicked" }); w.serializeAttachment({ cid: null }); }
+    }
+    return true;
+  }
+  async alarm() {
+    const st = this.st;
+    if (st.phase !== "lobby") return;
+    const now = Date.now(); let ch = false, next = 0;
+    for (const t of [...st.teams]) {
+      if (!t.off) continue;
+      if (this.live(t.cid)) { delete t.off; continue; }
+      if (now - t.off >= GRACE) ch = this.drop(t.cid) || ch; else next = Math.max(next, t.off + GRACE);
+    }
+    if (next) await this.ctx.storage.setAlarm(next + 200);
+    if (ch) this.sync();
+  }
   act(r, i, a, t) {
     r.q = r.q || []; r.o = r.o || {};
     if (!(i >= 0 && i < r.w.length)) return;
@@ -95,7 +122,16 @@ export class Room extends DurableObject {
       if (!cid) return;
       const no = Math.floor(+m.tno) || 0;
       let team = (no && st.teams.find((x) => x.no === no)) || st.teams.find((x) => x.cid === cid);
-      if (team) cid = team.cid;
+      if (team) { cid = team.cid; delete team.off; }
+      // команда вышла из лобби и вернулась — восстанавливаем её номер, имя и место в списке
+      st.gone = st.gone || [];
+      const g = !team && st.phase === "lobby" ? st.gone.find((x) => (no && x.no === no) || x.cid === cid) : null;
+      if (g) {
+        st.gone = st.gone.filter((x) => x !== g);
+        cid = g.cid;
+        team = { cid, no: g.no, name: g.name, ready: false };
+        st.teams.splice(Math.min(g.at, st.teams.length), 0, team);
+      }
       ws.serializeAttachment({ cid });
       if (!team) {
         if (st.phase !== "lobby") return this.send(ws, { t: "err", code: "started", m: "Игра в этой комнате уже идёт" });
@@ -165,10 +201,18 @@ export class Room extends DurableObject {
         if (!rr || !(rr.d === me || isOwner)) return;
         this.act(rr, +m.i, m.a, m.tt); return this.sync();
       }
+      case "leave": if (this.drop(cid)) { const g = st.gone.find((x) => x.cid === cid); if (g) st.gone = st.gone.filter((x) => x !== g); this.sync(); } return;
+      case "kick": if (isOwner && this.drop(clean(m.cid, 40), true)) this.sync(); return;
+      case "sel": {
+        if (st.phase !== "count" || !r) return;
+        if (!(me === r.d || me === this.nextAsker(r) || isOwner)) return;
+        const i = Math.floor(+m.i); st.sel = { k: st.rounds.length - 1, i: i >= 0 && i < r.w.length ? i : -1 };
+        this.all({ t: "sel", ...st.sel }); return;
+      }
       case "next":
         if (st.phase !== "count" || !r) return;
         if ((r.q || []).length < this.limit(r) && !isOwner) return;
-        st.phase = "ready"; return this.sync();
+        st.phase = "ready"; st.sel = null; return this.sync();
       case "reset":
         if (!isOwner) return;
         st.phase = "lobby"; st.rounds = []; st.teams.forEach((x) => (x.ready = false));
@@ -176,6 +220,14 @@ export class Room extends DurableObject {
     }
   }
 
-  async webSocketClose(ws) { try { ws.close(); } catch (e) {} }
+  async webSocketClose(ws) {
+    try { ws.close(); } catch (e) {}
+    const cid = (ws.deserializeAttachment() || {}).cid, st = this.st;
+    if (!cid || st.phase !== "lobby" || cid === st.owner) return;
+    const t = st.teams.find((x) => x.cid === cid);
+    if (!t || this.live(cid)) return;
+    t.off = Date.now(); this.sync();
+    await this.ctx.storage.setAlarm(t.off + GRACE + 200);
+  }
   async webSocketError(ws) { try { ws.close(); } catch (e) {} }
 }
