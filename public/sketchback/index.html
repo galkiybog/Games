@@ -420,6 +420,11 @@ body{background-image:none}
 .lst{font-size:var(--f-xs);font-weight:600;color:var(--mute);padding:4px 10px;border-radius:12px;background:color-mix(in srgb,var(--line) 70%,transparent);flex:none}
 .lst.ok{color:var(--ok);background:color-mix(in srgb,var(--ok) 14%,transparent)}.lst:empty{display:none}
 .lgrip{width:44px;height:44px;display:grid;place-items:center;color:var(--mute);touch-action:none;cursor:grab;flex:none}
+.lobme{font-size:var(--f-xs);color:var(--mute);margin:8px 6px 0}.lobme button{all:unset;color:var(--blue);font-weight:500;cursor:pointer;text-decoration:underline;text-underline-offset:2px}
+.lobset{width:100%;min-height:60px;padding:8px 14px 8px 16px;display:flex;align-items:center;gap:10px;text-align:left;border:0;color:var(--ink);font:inherit}
+.lobset .lsn{flex:1;display:flex;flex-direction:column;line-height:1.3}.lobset b{font-weight:500;font-size:var(--f-md)}.lobset small{font-size:var(--f-xs);color:var(--mute)}
+.lobset i{font-style:normal;font-size:22px;color:var(--mute)}.lobset:disabled i{display:none}.lobset:disabled{opacity:1}
+html.lobon #veil{z-index:31}html.lobon #setSheet{z-index:32}html.lobon #veil2{z-index:33}html.lobon .sheet.subsh{z-index:34}
 .lobhint{color:var(--mute);font-size:var(--f-sm);margin:14px 6px 0;text-align:center;text-wrap:balance}
 .lobmsg{color:var(--bad);font-size:var(--f-sm);font-weight:500;margin:8px 6px 0}
 .lobf{margin-top:auto;position:sticky;bottom:0;padding:20px 0 calc(16px + env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;gap:4px;background:linear-gradient(transparent,var(--bg) 22px)}
@@ -490,7 +495,7 @@ body{background-image:none}
       <div class="tedit" id="tnames"></div>
       <div class="srow2"><span>Вопросов у команды</span><span class="stp"><button data-t="qk" data-d="-1" aria-label="Вопросы: меньше">−</button><b id="qkO"></b><button data-t="qk" data-d="1" aria-label="Вопросы: больше">+</button><input type="range" id="qk" min="1" max="10" step="1" value="3" hidden></span></div>
       <div class="srow2"><span>Слов в раунде<small id="total"></small></span><span class="stp"><button data-t="cnt" data-d="-1" aria-label="Слова: меньше">−</button><b id="cntO"></b><button data-t="cnt" data-d="1" aria-label="Слова: больше">+</button><input type="range" id="cnt" min="5" max="50" step="1" value="25" hidden></span></div>
-      <div class="srow2"><span>Секунд на слово</span><span class="stp"><button data-t="gap" data-d="-1" aria-label="Секунды: меньше">−</button><b id="gapO"></b><button data-t="gap" data-d="1" aria-label="Секунды: больше">+</button><input type="range" id="gap" min="1" max="10" step="0.5" value="3" hidden></span></div>
+      <div class="srow2"><span>Секунд на слово</span><span class="stp"><button data-t="gap" data-d="-1" aria-label="Секунды: меньше">−</button><b id="gapO"></b><button data-t="gap" data-d="1" aria-label="Секунды: больше">+</button><input type="range" id="gap" min="1" max="10" step="0.5" value="2.5" hidden></span></div>
     </div>
     <p class="grp">Голос и слова</p>
     <div class="scard">
@@ -579,10 +584,13 @@ body{background-image:none}
     <p class="lobmsg" id="lobMsg" hidden></p>
     <p class="grp">Ваша команда</p>
     <input class="lobname" id="lobName" maxlength="24" autocomplete="off" enterkeyhint="done" placeholder="Название команды" aria-label="Название вашей команды">
+    <p class="lobme" id="lobMe" hidden></p>
     <p class="grp">Пригласить</p>
     <div class="scard loblink"><span class="lobu" id="lobUrl"></span><button class="lobsh" id="lobShare">Поделиться</button></div>
     <p class="grp" id="lobTT">Команды</p>
     <ol class="lobt" id="lobT"><li class="lwait">Подключаюсь…</li></ol>
+    <p class="grp">Настройки</p>
+    <button class="scard lobset" id="lobSet"><span class="lsn"><b>Настройки игры</b><small id="lobSetS"></small></span><i aria-hidden="true">›</i></button>
     <p class="lobhint" id="lobHint"></p>
     <div class="lobf"><button class="nxgo" id="lobGo" disabled>Готов</button><button class="link" id="lobExit">Выйти из онлайн-игры</button></div>
   </div>
@@ -626,7 +634,7 @@ const R=()=>viewing()||rounds[rounds.length-1];
 
 // UI: настройки
 const cnt=$('cnt'),gap=$('gap'),rate=$('rate');
-cnt.value=store.get('cnt',25);gap.value=store.get('gap',3);rate.value=store.get('rate',1);$('show').checked=store.get('show',false);
+cnt.value=store.get('cnt',25);gap.value=store.get('gap',2.5);rate.value=store.get('rate',1);$('show').checked=store.get('show',false);
 function allPool(){const s=new Set();sel.forEach(c=>POOL[c]&&POOL[c].forEach(w=>s.add(w)));return[...s]}
 function syncSet(){
   $('cntO').textContent=cnt.value;$('gapO').textContent=(+gap.value).toFixed(1).replace('.0','').replace('.',',');$('rateO').textContent='×'+(+rate.value).toFixed(1).replace('.',',');
@@ -1001,7 +1009,7 @@ $('bdClose').addEventListener('click',closeCard);$('bdOk').addEventListener('cli
   v.addEventListener('wheel',e=>{e.preventDefault();const p=rel(e);if(e.ctrlKey||Math.abs(e.deltaY)>Math.abs(e.deltaX)&&!e.shiftKey)zoomAt(Math.exp(-e.deltaY*.0015),p.x,p.y);else{bt.x-=e.deltaX;bt.y-=e.deltaY;applyBT()}},{passive:false});
   v.addEventListener('gesturestart',e=>e.preventDefault());}
 // ---- онлайн-игра ----
-var OQ=new URLSearchParams(location.search).get('r'),ows=null,oretry=0,ost=null,ome='',obuf=[],obufT=null,oci=0,oart=0,odrag=null;
+var OQ=new URLSearchParams(location.search).get('r'),OT=+new URLSearchParams(location.search).get('t')||0,ows=null,oretry=0,ost=null,ome='',obuf=[],obufT=null,oci=0,oart=0,odrag=null;
 function onlSend(m){if(!ONLINE||!ows||ows.readyState!==1)return;ows.send(JSON.stringify(m))}
 function onlMe(){return ost?ost.teams.findIndex(t=>t.cid===ome):-1}
 function onlIsDrawer(){if(!ONLINE||!ost)return true;return onlMe()===turn}
@@ -1030,6 +1038,7 @@ function onlEnterDraw(r,fresh){closeCard();$('lob').hidden=true;words=r.w;hidden
   paintDraw();onlHint()}
 function onlMsg(m){
   if(m.t==='err'){ONLINE.dead=1;$('lobMsg').textContent=m.m;$('lobMsg').hidden=false;$('lobGo').disabled=true;$('lobT').innerHTML='';$('lobHint').textContent='Попросите ссылку на новую комнату или играйте на одном телефоне.';try{ows.close()}catch(e){}return}
+  if(m.you&&m.you!==ome){ome=m.you;store.set('on.'+OQ,ome)}
   if(m.t==='full'||m.t==='state')return onlApply(m.st,m.t==='full');
   const r=rounds[rounds.length-1];if(!r||!ost||ost.phase!=='draw')return;
   if(m.t==='sb'||m.t==='sp'||m.t==='undo'){const P=r.pics&&r.pics[m.ci];if(!P)return;
@@ -1068,21 +1077,29 @@ function onlLobby(){if(!ONLINE||!ost||ONLINE.dead)return;const me=onlMe(),own=!!
   else{const rd=!!(mt&&mt.ready);G.textContent=rd?'Я не готов':'Готов';G.classList.toggle('done',rd);G.disabled=!mt;
     $('lobHint').textContent=rd?'Ждём, когда создатель комнаты начнёт игру.':'Введите название команды и нажмите «Готов».'}
   $('lobTT').textContent='Команды · '+ost.teams.length;$('lobX').hidden=lob;
+  if(mt&&mt.no){if(OT!==mt.no){OT=mt.no;history.replaceState(null,'',location.pathname+'?r='+OQ+'&t='+mt.no)}
+    $('lobMe').hidden=false;$('lobMe').innerHTML='Вы — команда №'+mt.no+'. Вылетели или сменили телефон — откройте <button id="lobMeB">свою ссылку</button>, и вернётесь в эту же команду.'}
+  const S=ost.settings;$('lobSetS').textContent=S.cnt+' слов · '+String(S.gap).replace('.',',')+' с на слово · '+S.k+' '+(S.k===1?'вопрос':S.k<5?'вопроса':'вопросов')+' у команды';
+  $('lobSet').disabled=!own;$('lobSet').querySelector('b').textContent=own?'Настройки игры':'Настройки игры — меняет создатель';
   function n2(){return ost.teams.length<2}}
 function onlSettingsUI(){const on=!!ONLINE,own=on&&!!ONLINE.owner;
   $('nt').closest('.srow2').hidden=on;$('tnames').hidden=on;$('drawMode').closest('.srow2').hidden=on;
-  $('gameCard').hidden=on&&!own;$('gameGrp').hidden=on&&!own;$('newGame').hidden=on&&!own;
-  $('onlO').textContent=on?'Комната':'Создать';$('onlS').textContent=on?(ost?ost.teams.length+' '+(ost.teams.length<5?'команды':'команд')+(own?' · вы создали':''):'подключаюсь…'):'с разных телефонов по ссылке';
+  $('gameCard').hidden=on&&!own;$('gameGrp').hidden=on&&!own;$('newGame').hidden=on&&(!own||!ost||ost.phase==='lobby');
+  $('onlO').textContent=on?'Комната':'Создать';$('onlS').textContent=on?(ost?ost.teams.length+' '+(ost.teams.length===1?'команда':ost.teams.length<5?'команды':'команд')+(own?' · вы создали':''):'подключаюсь…'):'с разных телефонов по ссылке';
   const C=$('onlChip');C.hidden=!on;C.classList.toggle('off',on&&!(ows&&ows.readyState===1))}
 function onlConnect(){if(ONLINE.dead)return;const proto=location.protocol==='https:'?'wss:':'ws:';
   try{ows=new WebSocket(proto+'//'+location.host+'/api/room/'+OQ+'/ws')}catch(e){return setTimeout(onlConnect,2000)}
-  ows.onopen=()=>{oretry=0;onlSettingsUI();ows.send(JSON.stringify({t:'hello',cid:ome,name:store.get('onlName','')}))};
+  ows.onopen=()=>{oretry=0;onlSettingsUI();ows.send(JSON.stringify({t:'hello',cid:ome,name:store.get('onlName',''),tno:OT||undefined}))};
   ows.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch(x){return}onlMsg(m)};
   ows.onclose=()=>{onlSettingsUI();if(ONLINE.dead)return;if(ONLINE.up&&oretry===0)toast('Нет связи с комнатой — переподключаюсь…');setTimeout(onlConnect,Math.min(8000,700*2**oretry++))}}
 $('openOnl').addEventListener('click',()=>{if(ONLINE){closeCard();onlLobby();$('lob').hidden=false;return}
   const A='abcdefghjkmnpqrstuvwxyz23456789',id=Array.from(crypto.getRandomValues(new Uint8Array(6)),b=>A[b%A.length]).join('');location.href=location.pathname+'?r='+id});
 $('onlChip').addEventListener('click',()=>{onlLobby();$('lob').hidden=false});
 $('lobX').addEventListener('click',()=>{$('lob').hidden=true});
+$('lobSet').addEventListener('click',()=>{if(!ONLINE||!ONLINE.owner)return;openSet()});
+$('lobMe').addEventListener('click',async e=>{if(!e.target.closest('#lobMeB'))return;const url=location.origin+location.pathname+'?r='+OQ+'&t='+OT;
+  try{await navigator.clipboard.writeText(url);toast('Ваша ссылка скопирована — сохраните её')}catch(x){toast(url)}});
+new MutationObserver(()=>document.documentElement.classList.toggle('lobon',!$('lob').hidden)).observe($('lob'),{attributes:true,attributeFilter:['hidden']});
 $('lobExit').addEventListener('click',()=>{location.href=location.pathname});
 $('lobGo').addEventListener('click',()=>{unlockSpeech();if(!ost)return;if(ost.phase!=='lobby'){$('lob').hidden=true;return}
   if(ONLINE.owner)onlSend({t:'begin'});else{const t=ost.teams[onlMe()];onlSend({t:'ready',v:!(t&&t.ready)})}});

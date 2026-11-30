@@ -25,9 +25,12 @@ export class Room extends DurableObject {
     this.saveT = null;
     ctx.blockConcurrencyWhile(async () => {
       this.st = (await ctx.storage.get("st")) || {
-        owner: null, teams: [], phase: "lobby", settings: { cnt: 25, gap: 3, k: 3, cats: null },
+        owner: null, teams: [], phase: "lobby", settings: { cnt: 25, gap: 2.5, k: 3, cats: null }, nextNo: 1,
         rounds: [], dict: { idx: 0, paused: false, done: false }, cur: 0, created: Date.now(),
       };
+      // у каждой команды постоянный номер: по ссылке ?t=<номер> в неё можно вернуться с любого устройства
+      if (!this.st.nextNo) this.st.nextNo = 1;
+      for (const t of this.st.teams) if (!t.no) t.no = this.st.nextNo++;
       for (let k = 0; k < this.st.rounds.length; k++) {
         const r = this.st.rounds[k];
         if (!r.pics) r.pics = (await ctx.storage.get("pics" + k)) || r.w.map(() => []);
@@ -88,15 +91,18 @@ export class Room extends DurableObject {
     let m; try { m = JSON.parse(raw); } catch (e) { return; }
     const st = this.st;
     if (m.t === "hello") {
-      const cid = clean(m.cid, 40);
+      let cid = clean(m.cid, 40);
       if (!cid) return;
+      const no = Math.floor(+m.tno) || 0;
+      let team = (no && st.teams.find((x) => x.no === no)) || st.teams.find((x) => x.cid === cid);
+      if (team) cid = team.cid;
       ws.serializeAttachment({ cid });
-      let team = st.teams.find((x) => x.cid === cid);
       if (!team) {
         if (st.phase !== "lobby") return this.send(ws, { t: "err", code: "started", m: "Игра в этой комнате уже идёт" });
         if (st.teams.length >= MAX_TEAMS) return this.send(ws, { t: "err", code: "full", m: "В комнате уже 8 команд" });
         if (!st.owner) st.owner = cid;
-        st.teams.push({ cid, name: clean(m.name) || "Команда " + (st.teams.length + 1), ready: false });
+        team = { cid, no: st.nextNo++, name: clean(m.name) || "Команда " + (st.teams.length + 1), ready: false };
+        st.teams.push(team);
       }
       this.send(ws, { t: "full", st: this.pub(true), you: cid });
       this.all({ t: "state", st: this.pub(false) }, ws);
@@ -122,7 +128,7 @@ export class Room extends DurableObject {
       }
       case "settings":
         if (!isOwner) return;
-        st.settings = { cnt: Math.max(5, Math.min(50, +m.cnt || 25)), gap: Math.max(1, Math.min(10, +m.gap || 3)), k: Math.max(1, Math.min(10, +m.k || 3)), cats: Array.isArray(m.cats) ? m.cats.slice(0, 30).map((c) => clean(c, 40)) : null };
+        st.settings = { cnt: Math.max(5, Math.min(50, +m.cnt || 25)), gap: Math.max(1, Math.min(10, +m.gap || 2.5)), k: Math.max(1, Math.min(10, +m.k || 3)), cats: Array.isArray(m.cats) ? m.cats.slice(0, 30).map((c) => clean(c, 40)) : null };
         return this.sync();
       case "begin":
         if (!isOwner || st.phase !== "lobby" || st.teams.length < 2) return;
