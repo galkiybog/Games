@@ -1,30 +1,28 @@
 # Games
 
-Игры для компании, которые работают прямо в браузере телефона. Каждая игра — отдельная папка, главная страница со списком — `index.html`.
+Игры для компании, которые работают прямо в браузере телефона. Каждая игра — отдельная папка, главная страница со списком — `public/index.html`.
 
 | Папка | Игра |
 |---|---|
-| [`sketchback/`](sketchback/) | **Sketchback — нарисуй и вспомни.** Голос диктует слова с номерами, команда зарисовывает, соперники по очереди спрашивают номера |
+| [`public/sketchback/`](public/sketchback/) | **Sketchback — нарисуй и вспомни.** Голос диктует слова с номерами, команда зарисовывает, соперники по очереди спрашивают номера |
 
 Сайт статический: без сборки и без сервера. Счёт, раунды и рисунки хранятся в браузере каждого телефона.
 
-## Публикация через Cloudflare Pages
+## Публикация (Cloudflare Workers)
 
-1. https://dash.cloudflare.com → **Workers & Pages** → **Create** → **Pages** → **Connect to Git**.
-2. Подключите GitHub и выберите репозиторий `games` → **Begin setup**.
-3. Настройки:
-   - **Production branch**: `main`
-   - **Framework preset**: `None`
-   - **Build command**: пусто
-   - **Build output directory**: пусто
-4. **Save and Deploy**.
+Сайт лежит в папке `public/`, настройки — в `wrangler.jsonc`.
 
-Адреса: `https://<проект>.pages.dev/` — список игр, `https://<проект>.pages.dev/sketchback/` — игра.
+1. https://dash.cloudflare.com → **Workers & Pages** → **Create** → **Import a repository** → `Games`.
+2. **Project name**: `games` (должно совпадать с `name` в `wrangler.jsonc`).
+3. **Build command**: пусто. **Deploy command**: `npx wrangler deploy`.
+4. **Deploy**.
+
+Адрес: `https://games.<ваш-поддомен>.workers.dev/` — список игр, `…/sketchback/` — игра.
 Каждое изменение в `main` выкладывается автоматически.
 
 ## Новая игра
 
-Создайте папку `имя-игры/` со своим `index.html` и добавьте карточку в корневой `index.html`.
+Создайте папку `public/имя-игры/` со своим `index.html` и добавьте карточку в `public/index.html`.
 
 ## На телефоне
 

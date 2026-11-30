@@ -1,0 +1,9 @@
+{
+  // Статический сайт с играми: всё, что лежит в public/, отдаётся как есть
+  "name": "games",
+  "compatibility_date": "2026-11-01",
+  "assets": {
+    "directory": "./public",
+    "not_found_handling": "404-page"
+  }
+}
