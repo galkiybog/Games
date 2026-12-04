@@ -1139,5 +1139,6 @@ if(!rounds.length)phase='ready';syncLiveTeams();pos=live();paintStage();
 setTimeout(()=>{if(!synth)warn('В этом окне нет озвучки. Откройте страницу в Safari или Chrome.');else if(!synth.getVoices().length)warn('Голоса синтезатора не загрузились — возможно, окно приложения не поддерживает озвучку. Нажмите «Проверить голос» или откройте ссылку в браузере.')},1800);
 }
 </script>
+<script>if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{})</script>
 </body>
 </html>
