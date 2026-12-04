@@ -681,23 +681,29 @@ function loadVoices(){if(!synth)return;voices=synth.getVoices();
 if(synth){loadVoices();synth.onvoiceschanged=loadVoices;[300,1200,3000].forEach(t=>setTimeout(loadVoices,t));
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)loadVoices()})}else $('vhint').textContent='Браузер не поддерживает озвучку';
 function preview(){heard=false;if(synth.speaking||synth.pending){synth.cancel();setTimeout(()=>say('Жираф. Пицца.',1),120)}else say('Жираф. Пицца.',1)}
-$('vgrid').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b||state!=='idle')return;cur=+b.dataset.i;const x=presets[cur];
+$('vgrid').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b||state!=='idle')return;cur=+b.dataset.i;noVoice=false;const x=presets[cur];
   store.set('voiceURI',x.v?x.v.voiceURI:'');$('vO').textContent=x.name+($('tO').textContent?' · '+$('tO').textContent.toLowerCase():'');document.querySelectorAll('#vgrid .chip').forEach(c=>c.setAttribute('aria-pressed',c===b));preview()});
 const TONES=[['Низкий',0.6],['Обычный',1],['Высокий',1.4]];
 $('tO').textContent=(TONES.find(t=>t[1]===pitch)||TONES[1])[0];if(typeof loadVoices==='function'&&synth)loadVoices();
 $('tgrid').innerHTML=TONES.map(([t,p])=>`<button class="chip" data-p="${p}" aria-pressed="${p===pitch}">${t}</button>`).join('');
 $('tgrid').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b||state!=='idle')return;pitch=+b.dataset.p;store.set('pitch',pitch);$('tO').textContent=b.textContent;$('vO').textContent=(presets[cur]?presets[cur].name:'—')+' · '+b.textContent.toLowerCase();
   document.querySelectorAll('#tgrid .chip').forEach(c=>c.setAttribute('aria-pressed',c===b));preview()});
-let heard=false,keep=[];
+let heard=false,keep=[],noVoice=false;
 function warn(m){const el=$('swarn');el.textContent=m;el.style.display=m?'block':'none'}
 function say(text,check){if(!synth){warn('В этом окне нет озвучки. Откройте страницу в Safari или Chrome.');return}
   const u=new SpeechSynthesisUtterance(text);u.lang='ru-RU';u.rate=+rate.value;u.volume=1;
   if(!voices.length)voices=synth.getVoices();
-  const x=presets[cur];if(x&&x.v)u.voice=x.v;u.pitch=pitch;
-  u.onstart=()=>{heard=true;warn('')};
-  u.onerror=e=>{if(e.error!=='interrupted'&&e.error!=='canceled')warn('Ошибка озвучки ('+e.error+'). Попробуйте другой голос или откройте страницу в браузере.')};
+  const x=presets[cur];if(x&&x.v&&!noVoice)u.voice=x.v;u.pitch=pitch;
+  u.onstart=()=>{heard=true;if(!noVoice)warn('')};
+  // выбранный голос может не работать без сети (например, в авиарежиме) — тогда повторяем системным голосом
+  const fallback=why=>{if(u._fb||!u.voice)return false;u._fb=1;noVoice=true;
+    warn('Голос «'+x.name+'» сейчас не работает'+(navigator.onLine?'':' без интернета')+' — играет системный голос. Скачанный голос можно выбрать в настройках телефона: Универсальный доступ → Устное содержимое → Голоса.');
+    try{synth.cancel()}catch(e){}setTimeout(()=>say(text,check),80);return true};
+  u._fbf=fallback;
+  u.onerror=e=>{if(e.error==='interrupted'||e.error==='canceled')return;if(fallback())return;warn('Ошибка озвучки ('+e.error+'). Попробуйте другой голос или откройте страницу в браузере.')};
   keep.push(u);if(keep.length>8)keep.shift();
   try{synth.resume();synth.speak(u)}catch(e){warn('Озвучка заблокирована в этом окне. Откройте страницу в браузере.')}
+  if(check&&u.voice&&!navigator.onLine)setTimeout(()=>{if(!heard)fallback()},1200);
   if(check)setTimeout(()=>{if(!heard)warn('Звук не запустился. Проверьте: беззвучный режим на iPhone выключен (он глушит озвучку), громкость поднята. Если не помогло — окно внутри приложения не даёт звук: откройте ссылку в Safari или Chrome.')},2500);return u}
 $('test').addEventListener('click',()=>{heard=false;if(synth&&(synth.speaking||synth.pending)){synth.cancel();setTimeout(()=>say('Слон. Велосипед. Радуга.',1),120)}else say('Слон. Велосипед. Радуга.',1)});
 
