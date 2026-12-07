@@ -675,8 +675,8 @@ function quality(v){const s=(v.voiceURI+' '+v.name).toLowerCase();return /premiu
 function label(v){const um=/com\.apple\..*\.([A-Za-z]+)$/.exec(v.voiceURI||'');const raw=um?um[1]:v.name.replace(/\s*\(.*?\)\s*/g,' ').replace(/(enhanced|premium|compact)/ig,'').trim();const k=raw.toLowerCase().split(/\s+/)[0];
   const ru=RUN[k]||raw;const g=MALE.test(v.name+' '+v.voiceURI)&&!/female/i.test(v.name+v.voiceURI)?'муж.':'';return{ru,g}}
 // ---- записанные голоса игры (не зависят от озвучки телефона) ----
-var DLS={},VSIZE={denis:15,dmitri:13};
-var REC={denis:'Денис',dmitri:'Дмитрий'},recV=store.get('recV','denis');if(recV&&!REC[recV])recV='denis';
+var DLS={},VSIZE={vosk1:16,vosk4:15};
+var REC={vosk1:'Ирина',vosk4:'Артём'},RECDEF='vosk1',recV=store.get('recV',RECDEF);if(recV&&!REC[recV])recV=RECDEF;
 var AU=new Audio(),auTok=0,auUnl=false,clipBlobs=new Map();AU.preload='auto';AU.setAttribute('playsinline','');
 try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
 function fnv(t){let h=0x811c9dc5;for(let i=0;i<t.length;i++){h^=t.charCodeAt(i);h=Math.imul(h,0x01000193)>>>0}return h.toString(16).padStart(8,'0')}
@@ -712,7 +712,7 @@ function loadVoices(){if(!synth)return;voices=synth.getVoices();
 if(synth){loadVoices();synth.onvoiceschanged=loadVoices;[300,1200,3000].forEach(t=>setTimeout(loadVoices,t));
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)loadVoices()})}else $('vhint').textContent='Браузер не поддерживает озвучку';
 function renderVoices(){
-  $('vgrid').innerHTML=Object.entries(REC).map(([k,n])=>`<span class="vrow"><button class="chip" data-r="${k}" aria-pressed="${recV===k}">${n}<small>голос игры${k==='denis'?', по умолчанию':''}</small></button>${canDl()?`<button class="vdl" data-dl="${k}"></button>`:''}</span>`).join('')
+  $('vgrid').innerHTML=Object.entries(REC).map(([k,n])=>`<span class="vrow"><button class="chip" data-r="${k}" aria-pressed="${recV===k}">${n}<small>голос игры${k===RECDEF?', по умолчанию':''}</small></button>${canDl()?`<button class="vdl" data-dl="${k}"></button>`:''}</span>`).join('')
     +presets.map((x,i)=>`<button class="chip" data-i="${i}" aria-pressed="${!recV&&i===cur}">${esc(x.name)}<small>${esc(['голос телефона',x.sub].filter(Boolean).join(', '))}</small></button>`).join('');
   $('vO').textContent=recV?REC[recV]:(presets[cur]?presets[cur].name:'—')+($('tO').textContent?' · '+$('tO').textContent.toLowerCase():'');
   $('tgrid').closest('.srow2').hidden=!!recV;$('vhint').hidden=!!recV;renderDl()}
