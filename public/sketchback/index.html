@@ -756,25 +756,30 @@ async function dlVerify(){if(!canDl())return;let ch=false;for(const v of Object.
 addEventListener('online',()=>{renderChips();syncSet();paintDlPanel()});addEventListener('offline',()=>{renderChips();syncSet();paintDlPanel()});
 var DLS={},VSIZE={vosk1:[4.5,17],vosk4:[4.3,16]};
 var REC={vosk1:'Ирина',vosk4:'Артём'},RECDEF='vosk1',recV=store.get('recV',RECDEF);if(recV&&!REC[recV])recV=RECDEF;
-var AU=new Audio(),auTok=0,auUnl=false,clipBlobs=new Map();AU.preload='auto';AU.setAttribute('playsinline','');
+var AU=new Audio(),AU2=new Audio(),AUS=[AU,AU2],auTok=0,auUnl=false,clipBlobs=new Map(),CLIPGAP=120;AUS.forEach(a=>{a.preload='auto';a.setAttribute('playsinline','')});
 try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
 function fnv(t){let h=0x811c9dc5;for(let i=0;i<t.length;i++){h^=t.charCodeAt(i);h=Math.imul(h,0x01000193)>>>0}return h.toString(16).padStart(8,'0')}
 var normK=t=>t.toLowerCase().replace(/[^а-яёa-z0-9 \-]/g,' ').replace(/\s+/g,' ').trim();
 var clipURL=t=>'voice/'+recV+'/'+fnv(normK(t))+'.mp3';
 var SILENT='data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA=';
-function auUnlock(){if(auUnl)return;auUnl=true;try{AU.src=SILENT;const p=AU.play();if(p)p.catch(()=>{auUnl=false})}catch(e){auUnl=false}}
+function auUnlock(){if(auUnl)return;auUnl=true;AUS.forEach(a=>{try{a.src=SILENT;const p=a.play();if(p)p.catch(()=>{auUnl=false})}catch(e){auUnl=false}})}
 document.addEventListener('pointerdown',auUnlock,true);
-function preloadClips(list){if(!recV)return;list.forEach(t=>{const u=clipURL(t);if(clipBlobs.has(u))return;clipBlobs.set(u,null);
-  fetch(u).then(r=>r.ok?r.blob():null).then(b=>{if(b)clipBlobs.set(u,URL.createObjectURL(b));else clipBlobs.delete(u)}).catch(()=>clipBlobs.delete(u))})}
+// клипы всегда играем из blob: так не мешает кэш сервис-воркера (iOS не любит аудио из кэша без Range)
+function clipSrc(t){const u=clipURL(t);let p=clipBlobs.get(u);if(p)return p;
+  p=fetch(u).then(r=>{if(!r.ok)throw new Error('no clip');return r.blob()}).then(b=>URL.createObjectURL(b));clipBlobs.set(u,p);p.catch(()=>clipBlobs.delete(u));return p}
+function preloadClips(list){if(!recV)return;list.forEach(t=>clipSrc(t).catch(()=>{}))}
 function preloadRound(ws){preloadClips(['Начали','Это было последнее слово','Стоп! Время вышло',...ws.map((w,i)=>numW(i+1)),...ws])}
-function stopSpeech(){auTok++;if(typeof testIcon==='function'&&testOn){testTok++;testIcon(false)}try{AU.pause()}catch(e){}if(synth)try{synth.cancel()}catch(e){}}
+function stopSpeech(){auTok++;if(typeof testIcon==='function'&&testOn){testTok++;testIcon(false)}AUS.forEach(a=>{try{a.pause()}catch(e){}});if(synth)try{synth.cancel()}catch(e){}}
 function say(text,check){if(!recV)return sayDev(text,check);
-  const o={onend:null},tok=++auTok,parts=String(text).split(/\.\s*/).map(x=>x.trim()).filter(Boolean);let i=0;auUnl=true;
-  const step=()=>{if(tok!==auTok)return;if(i>=parts.length){o.onend&&o.onend();return}const ph=parts[i++],u=clipURL(ph);
+  const o={onend:null},tok=++auTok,parts=String(text).split(/\.\s*/).map(x=>x.trim()).filter(Boolean),srcs=parts.map(p=>clipSrc(p));let i=0;auUnl=true;
+  srcs.forEach(p=>p.catch(()=>{}));const rt=Math.max(.5,Math.min(2,+rate.value||1));
+  const step=()=>{if(tok!==auTok)return;if(i>=parts.length){o.onend&&o.onend();return}const k=i++,ph=parts[k],el=AUS[k%2];
     let failed=false;const fail=()=>{if(failed||tok!==auTok)return;failed=true;const d=sayDev(ph);if(d){const pe=d.onend;d.onend=()=>{pe&&pe();if(tok===auTok)step()}}else step()};
-    AU.onended=()=>{if(tok===auTok)setTimeout(step,i<parts.length?220:0)};AU.onerror=fail;
-    AU.src=clipBlobs.get(u)||u;AU.playbackRate=Math.max(.5,Math.min(2,+rate.value||1));try{AU.preservesPitch=true}catch(e){}
-    const pr=AU.play();if(pr)pr.then(()=>{heard=true;warn('')}).catch(e=>{if(tok!==auTok)return;if(e&&e.name==='NotAllowedError'){auUnl=false;warn('Браузер не дал включить звук — нажмите кнопку ещё раз.')}else fail()})};
+    srcs[k].then(src=>{if(tok!==auTok)return;if(el.src!==src)el.src=src;
+      el.onended=()=>{if(tok===auTok)setTimeout(step,i<parts.length?CLIPGAP:0)};el.onerror=fail;el.defaultPlaybackRate=el.playbackRate=rt;try{el.preservesPitch=true}catch(e){}
+      const pr=el.play();if(pr)pr.then(()=>{heard=true;warn('')}).catch(e=>{if(tok!==auTok)return;if(e&&e.name==='NotAllowedError'){auUnl=false;warn('Браузер не дал включить звук — нажмите кнопку ещё раз.')}else fail()});
+      // следующий клип заранее грузим во второй плеер — тогда пауза между числом и словом минимальная
+      if(k+1<parts.length)srcs[k+1].then(s2=>{if(tok!==auTok)return;const e2=AUS[(k+1)%2];if(e2.src!==s2){e2.src=s2;try{e2.load()}catch(x){}}}).catch(()=>{})},fail)};
   step();return o}
 function loadVoices(){if(!synth)return;voices=synth.getVoices();
   const ru=voices.filter(v=>/^ru/i.test(v.lang)||/russian|рус/i.test(v.name));
@@ -835,7 +840,7 @@ const NUMW=['ноль','один','два','три','четыре','пять','�
 const TENS={2:'двадцать',3:'тридцать',4:'сорок',5:'пятьдесят'};
 const numW=n=>n<20?NUMW[n]:TENS[Math.floor(n/10)]+(n%10?' '+NUMW[n%10]:'');
 const cap=t=>t.charAt(0).toUpperCase()+t.slice(1);
-function sayNum(n,w){const u=say(cap(numW(n))+'.');let done=false;const go=()=>{if(done||state!=='play')return;done=true;say(cap(w)+'.')};
+function sayNum(n,w){if(recV){say(cap(numW(n))+'. '+cap(w)+'.');return}const u=say(cap(numW(n))+'.');let done=false;const go=()=>{if(done||state!=='play')return;done=true;say(cap(w)+'.')};
   if(u){const prev=u.onend;u.onend=()=>{prev&&prev();setTimeout(go,280)}}setTimeout(go,1600)}
 function setBig(t){const el=$('big');t=String(t);el.innerHTML='';el.append(t);const mk=document.createElement('i');el.append(mk);
   try{const cs=getComputedStyle(el),fs=parseFloat(cs.fontSize),k=2,ox=fs*.5,oy=fs*1.4;
