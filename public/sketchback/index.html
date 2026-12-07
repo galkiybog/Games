@@ -592,11 +592,11 @@ html.lobon #veil{z-index:31}html.lobon #setSheet{z-index:32}html.lobon #veil2{z-
 <div class="veil v2" id="veil2"></div>
 <section class="sheet subsh" id="voiceSheet" role="dialog" aria-modal="true" aria-label="Голос">
   <div class="grab" aria-hidden="true"></div><div class="sh shv"><h2>Голос</h2><button class="dbtn" id="test" aria-label="Послушать голос"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M8 5l11 7-11 7z" fill="currentColor"/></svg></button></div>
-  <div class="opts"><div class="sin"><div class="chips" id="vgrid"></div><p class="hint" id="vhint"></p>
-          <div class="srow2 sub2"><span>Тон</span><div class="chips" id="tgrid"></div></div><i id="tO" hidden></i>
+  <div class="opts"><div class="sin"><div class="chips" id="vgrid"></div><p class="hint" id="vhint" hidden></p>
+          <div class="srow2 sub2" hidden><span>Тон</span><div class="chips" id="tgrid"></div></div><i id="tO" hidden></i>
           <div class="srow2 sub2"><span>Темп речи</span><span class="stp"><button data-t="rate" data-d="-1" aria-label="Темп: меньше">−</button><b id="rateO"></b><button data-t="rate" data-d="1" aria-label="Темп: больше">+</button><input type="range" id="rate" min="0.6" max="1.6" step="0.1" value="1" hidden></span></div>
           <label class="srow2 sub2 sw2"><span>Показывать слово на экране</span><input type="checkbox" id="show" role="switch"></label>
-          <details class="hint"><summary class="diag">Что видит браузер</summary><pre id="vdiag"></pre></details></div></div>
+          <details class="hint" hidden><summary class="diag">Что видит браузер</summary><pre id="vdiag"></pre></details></div></div>
 </section>
 <section class="sheet subsh" id="themeSheet" role="dialog" aria-modal="true" aria-label="Темы">
   <div class="grab" aria-hidden="true"></div><div class="sh"><h2>Темы</h2></div>
@@ -678,7 +678,7 @@ function syncSet(){
 const totalAll=new Set(Object.values(POOL).flat()).size;
 function renderChips(){const on=!!recV&&typeof canDl==='function'&&canDl(),any=on&&dlDone(recV).size>0;
   $('chips').innerHTML=Object.keys(CATS).map(c=>{const rd=on&&themeReady(c),off=on&&themeOff(c);return `<button class="chip${rd?' dl':''}${off?' off':''}" data-c="${c}" aria-pressed="${sel.includes(c)}" ${off?'aria-disabled="true"':''}>${c}<small>${POOL[c].length}</small>${rd?'<i class="dlk" aria-label="скачано"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></i>':''}</button>`}).join('');
-  const H=$('chipsH');H.hidden=!on;if(on)H.textContent=!navigator.onLine?(any?'Нет интернета: доступны только темы, скачанные голосом «'+REC[recV]+'».':'Нет интернета и голос «'+REC[recV]+'» не скачан — слова прочитает голос телефона.'):(any?'✓ — тема скачана голосом «'+REC[recV]+'» и звучит без интернета.':'Чтобы играть без интернета, скачайте голос в настройках голоса.')}
+  const H=$('chipsH');H.hidden=!on;if(on)H.textContent=!navigator.onLine?(any?'Нет интернета: доступны только темы, скачанные голосом «'+REC[recV]+'».':'Нет интернета, а голос «'+REC[recV]+'» не скачан. Скачайте его в настройках голоса, чтобы играть без интернета.'):(any?'✓ — тема скачана голосом «'+REC[recV]+'» и звучит без интернета.':'Чтобы играть без интернета, скачайте голос в настройках голоса.')}
 renderChips();
 $('chips').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b||b.classList.contains('off'))return;const c=b.dataset.c;
   if(sel.includes(c)){if(sel.length===1)return toast('Нужна хотя бы одна тема');sel=sel.filter(x=>x!==c)}else sel.push(c);
@@ -755,7 +755,7 @@ async function dlVerify(){if(!canDl())return;let ch=false;for(const v of Object.
   if(ch){renderDl();renderChips();syncSet()}}
 addEventListener('online',()=>{renderChips();syncSet();paintDlPanel()});addEventListener('offline',()=>{renderChips();syncSet();paintDlPanel()});
 var DLS={},VSIZE={vosk1:[4.5,17],vosk4:[4.3,16]};
-var REC={vosk1:'Ирина',vosk4:'Артём'},RECDEF='vosk1',recV=store.get('recV',RECDEF);if(recV&&!REC[recV])recV=RECDEF;
+var REC={vosk1:'Ирина',vosk4:'Артём'},RECDEF='vosk1',recV=store.get('recV',RECDEF);if(!REC[recV])recV=RECDEF;
 var AU=new Audio(),AU2=new Audio(),AUS=[AU,AU2],auTok=0,auUnl=false,clipBlobs=new Map(),CLIPGAP=120;AUS.forEach(a=>{a.preload='auto';a.setAttribute('playsinline','')});
 try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
 function fnv(t){let h=0x811c9dc5;for(let i=0;i<t.length;i++){h^=t.charCodeAt(i);h=Math.imul(h,0x01000193)>>>0}return h.toString(16).padStart(8,'0')}
@@ -770,11 +770,11 @@ function clipSrc(t){const u=clipURL(t);let p=clipBlobs.get(u);if(p)return p;
 function preloadClips(list){if(!recV)return;list.forEach(t=>clipSrc(t).catch(()=>{}))}
 function preloadRound(ws){preloadClips(['Начали','Это было последнее слово','Стоп! Время вышло',...ws.map((w,i)=>numW(i+1)),...ws])}
 function stopSpeech(){auTok++;if(typeof testIcon==='function'&&testOn){testTok++;testIcon(false)}AUS.forEach(a=>{try{a.pause()}catch(e){}});if(synth)try{synth.cancel()}catch(e){}}
-function say(text,check){if(!recV)return sayDev(text,check);
+function say(text,check){
   const o={onend:null},tok=++auTok,parts=String(text).split(/\.\s*/).map(x=>x.trim()).filter(Boolean),srcs=parts.map(p=>clipSrc(p));let i=0;auUnl=true;
   srcs.forEach(p=>p.catch(()=>{}));const rt=Math.max(.5,Math.min(2,+rate.value||1));
   const step=()=>{if(tok!==auTok)return;if(i>=parts.length){o.onend&&o.onend();return}const k=i++,ph=parts[k],el=AUS[k%2];
-    let failed=false;const fail=()=>{if(failed||tok!==auTok)return;failed=true;const d=sayDev(ph);if(d){const pe=d.onend;d.onend=()=>{pe&&pe();if(tok===auTok)step()}}else step()};
+    let failed=false;const fail=()=>{if(failed||tok!==auTok)return;failed=true;warn(navigator.onLine?'Не получилось загрузить озвучку слова — проверьте интернет.':'Нет интернета, а эта тема не скачана. Скачайте голос в настройках голоса.');setTimeout(step,300)};
     srcs[k].then(src=>{if(tok!==auTok)return;if(el.src!==src)el.src=src;
       el.onended=()=>{if(tok===auTok)setTimeout(step,i<parts.length?CLIPGAP:0)};el.onerror=fail;el.defaultPlaybackRate=el.playbackRate=rt;try{el.preservesPitch=true}catch(e){}
       const pr=el.play();if(pr)pr.then(()=>{heard=true;warn('')}).catch(e=>{if(tok!==auTok)return;if(e&&e.name==='NotAllowedError'){auUnl=false;warn('Браузер не дал включить звук — нажмите кнопку ещё раз.')}else fail()});
@@ -798,9 +798,9 @@ if(synth){loadVoices();synth.onvoiceschanged=loadVoices;[300,1200,3000].forEach(
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)loadVoices()})}else $('vhint').textContent='Браузер не поддерживает озвучку';
 function renderVoices(){
   $('vgrid').innerHTML=Object.entries(REC).map(([k,n])=>`<div class="vrow${dlOpen===k?' open':''}"><div class="vtop"><button class="chip" data-r="${k}" aria-pressed="${recV===k}">${n}<small>голос игры${k===RECDEF?', по умолчанию':''}</small></button>${canDl()?`<button class="vdl" data-dl="${k}"></button>`:''}</div>${dlOpen===k?'<div class="dlpanel" id="dlPanel"></div>':''}</div>`).join('')
-    +presets.map((x,i)=>`<button class="chip" data-i="${i}" aria-pressed="${!recV&&i===cur}">${esc(x.name)}<small>${esc(['голос телефона',x.sub].filter(Boolean).join(', '))}</small></button>`).join('');
+;
   $('vO').textContent=recV?REC[recV]:(presets[cur]?presets[cur].name:'—')+($('tO').textContent?' · '+$('tO').textContent.toLowerCase():'');
-  $('tgrid').closest('.srow2').hidden=!!recV;$('vhint').hidden=!!recV;if(dlOpen&&!REC[dlOpen])dlOpen='';renderDl();if(typeof renderChips==='function'&&$('chips'))renderChips()}
+  if(dlOpen&&!REC[dlOpen])dlOpen='';renderDl();if(typeof renderChips==='function'&&$('chips'))renderChips()}
 var testOn=false,testTok=0;
 function testIcon(on){testOn=on;const b=$('test');b.innerHTML=on?'<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1" fill="currentColor"/><rect x="14" y="5" width="4" height="14" rx="1" fill="currentColor"/></svg>':'<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M8 5l11 7-11 7z" fill="currentColor"/></svg>';b.setAttribute('aria-label',on?'Остановить':'Послушать голос')}
 function playTest(t){heard=false;stopSpeech();const tk=++testTok;testIcon(true);
@@ -809,7 +809,7 @@ function playTest(t){heard=false;stopSpeech();const tk=++testTok;testIcon(true);
 function preview(){playTest('Жираф. Пицца.')}
 $('vgrid').addEventListener('click',e=>{const o=e.target.closest('[data-act]');if(o){if(o.disabled||!dlOpen)return;const v=dlOpen,k=o.dataset.k,a=o.dataset.act;
     if(a==='dl')dlVoice(v,k);else if(a==='cancel')dlCancel(v);else if(a==='del'){if(dlSure===v+':'+k){dlSure='';dlDelete(v,k)}else{dlSure=v+':'+k;paintDlPanel();clearTimeout(window.__dsT);window.__dsT=setTimeout(()=>{dlSure='';paintDlPanel()},3000)}}return}
-  if(e.target.closest('.dlpanel'))return;const d=e.target.closest('[data-dl]');if(d){dlOpen=dlOpen===d.dataset.dl?'':d.dataset.dl;renderVoices();return}const b=e.target.closest('.chip');if(!b||state!=='idle')return;if(b.dataset.r){recV=b.dataset.r;store.set('recV',recV);renderVoices();preview();return}recV='';store.set('recV','');cur=+b.dataset.i;noVoice=false;const x=presets[cur];
+  if(e.target.closest('.dlpanel'))return;const d=e.target.closest('[data-dl]');if(d){dlOpen=dlOpen===d.dataset.dl?'':d.dataset.dl;renderVoices();return}const b=e.target.closest('.chip');if(!b||state!=='idle')return;if(b.dataset.r){recV=b.dataset.r;store.set('recV',recV);renderVoices();preview()}return;recV='';store.set('recV','');cur=+b.dataset.i;noVoice=false;const x=presets[cur];
   store.set('voiceURI',x.v?x.v.voiceURI:'');$('vO').textContent=x.name+($('tO').textContent?' · '+$('tO').textContent.toLowerCase():'');renderVoices();preview()});
 const TONES=[['Низкий',0.6],['Обычный',1],['Высокий',1.4]];
 $('tO').textContent=(TONES.find(t=>t[1]===pitch)||TONES[1])[0];if(typeof loadVoices==='function'&&synth)loadVoices();
@@ -1271,7 +1271,7 @@ if(OQ&&/^[a-z0-9]{4,16}$/.test(OQ)){ONLINE={owner:false};
   rounds=[];tnames=[];tcol=[];turn=0;phase='ready';pos=0;$('lob').hidden=false;$('drawMode').checked=true;onlSettingsUI();onlConnect()}
 else{onlSettingsUI();if(OQ)history.replaceState(null,'',location.pathname)}
 if(!rounds.length)phase='ready';syncLiveTeams();pos=live();paintStage();
-setTimeout(()=>{if(!synth)warn('В этом окне нет озвучки. Откройте страницу в Safari или Chrome.');else if(!synth.getVoices().length)warn('Голоса синтезатора не загрузились — возможно, окно приложения не поддерживает озвучку. Нажмите «Проверить голос» или откройте ссылку в браузере.')},1800);
+// озвучка — только записанные голоса игры, системный синтезатор не используется
 }
 </script>
 <script>if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{})</script>
