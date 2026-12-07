@@ -1,5 +1,5 @@
 // Офлайн-кэш Sketchback: после первого открытия игра запускается без интернета.
-const C = 'sketchback-v10';
+const C = 'sketchback-v11';
 const KEEP = 'sketchback-voice'; // скачанные голоса: не удаляем при обновлении
 const CORE = ['./', './index.html', './manifest.webmanifest', './favicon.svg', './apple-touch-icon.png', './icon-192.png', './icon-512.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(C).then(c => c.addAll(CORE)).then(() => self.skipWaiting())); });

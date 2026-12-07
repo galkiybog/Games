@@ -405,9 +405,11 @@ body{background-image:none}
 .dlopt{width:100%;min-height:56px;padding:8px 6px 8px 8px;border:0;border-radius:12px;background:transparent;color:var(--ink);display:flex;align-items:center;gap:10px;text-align:left;font:inherit}
 .dlopt+.dlopt{border-top:1px solid var(--line);border-radius:0}
 .dlopt span{flex:1;display:flex;flex-direction:column;line-height:1.3}.dlopt b{font-weight:500;font-size:var(--f-md)}.dlopt small{font-size:var(--f-xs);color:var(--mute)}
-.dlopt i{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;flex:none;background:var(--ink);color:var(--paper)}.dlopt i svg{width:20px;height:20px}
-.dlopt.on i{background:color-mix(in srgb,var(--ok) 14%,var(--paper));color:var(--ok)}.dlopt:disabled{opacity:1}.dlopt:disabled:not(.on) i{opacity:.35}
-.dlpanel .dlh{margin:6px 8px;font-size:var(--f-xs);color:var(--mute)}.dlpanel .dldel{margin:4px 8px 6px;font-size:var(--f-sm);color:var(--bad)}
+.dlb{width:44px;height:44px;min-height:0;padding:0;border:0;border-radius:50%;display:grid;place-items:center;flex:none;background:var(--ink);color:var(--paper)}.dlb svg{width:20px;height:20px}
+.dlopt.on .dlb{background:color-mix(in srgb,var(--ok) 14%,var(--paper));color:var(--ok)}
+.dlopt.sure .dlb{background:var(--bad);color:#fff}.dlopt.sure small{color:var(--bad)}
+.dlopt.busy .dlb{background:transparent}.dlopt.busy .dlb .rg{width:44px;height:44px}.dlopt.busy small{color:var(--ink)}
+.dlb:disabled{opacity:.3}
 .vdl.part{color:var(--ok)}
 .chip.dl .dlk{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;margin-left:6px;vertical-align:-3px;background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}.chip.dl .dlk svg{width:12px;height:12px}
 .chip[aria-pressed=true].dl .dlk{background:color-mix(in srgb,var(--ok) 55%,transparent);color:#fff}
@@ -705,36 +707,49 @@ function wordsIn(kind){const s=new Set();CATK.forEach((c,i)=>{if(kind==='all'||i
 var fmtN=n=>String(n).replace(/\B(?=(\d{3})+(?!\d))/g,' ');
 function renderDl(){Object.keys(REC).forEach(paintDl);paintDlPanel()}
 function paintDl(v){const b=document.querySelector('#vgrid [data-dl="'+v+'"]');if(!b)return;const st=DLS[v],lv=dlLevel(v);
-  b.classList.toggle('busy',!!st);b.classList.toggle('done',!st&&lv==='all');b.classList.toggle('part',!st&&(lv==='base'||lv==='some'));b.setAttribute('aria-expanded',dlOpen===v);
+  b.classList.toggle('busy',!!st);b.classList.toggle('done',!st&&lv==='all');b.classList.toggle('part',!st&&lv==='base');b.setAttribute('aria-expanded',dlOpen===v);
   if(st){const p=st.pct,C=2*Math.PI*17;b.setAttribute('aria-label','Скачиваю голос «'+REC[v]+'»: '+p+'%');
     b.innerHTML=`<svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="17" fill="none" stroke="var(--line)" stroke-width="3"/><circle cx="22" cy="22" r="17" fill="none" stroke="var(--ink)" stroke-width="3" stroke-linecap="round" stroke-dasharray="${(C*p/100).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 22 22)"/></svg><b>${p}</b>`;return}
   b.setAttribute('aria-label',lv==='all'?'Голос «'+REC[v]+'» скачан полностью':lv?'Голос «'+REC[v]+'»: скачана часть слов':'Скачать голос «'+REC[v]+'» для игры без интернета');
-  b.innerHTML=lv?'<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>':'<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10.5l5 5 5-5M5 19.5h14"/></svg>'}
+  b.innerHTML=(lv==='all'||lv==='base')?'<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>':'<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10.5l5 5 5-5M5 19.5h14"/></svg>'}
 var dlOpen='';
+var dlSure='';
+const IC={dl:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10.5l5 5 5-5M5 19.5h14"/></svg>',
+  ok:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+  del:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 13h9l1-13M10 11v5M14 11v5"/></svg>'};
+function ring(p){const C=2*Math.PI*17;return `<svg class="rg" viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="17" fill="none" stroke="var(--line)" stroke-width="3"/><circle cx="22" cy="22" r="17" fill="none" stroke="var(--ink)" stroke-width="3" stroke-linecap="round" stroke-dasharray="${(C*p/100).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 22 22)"/><rect x="17" y="17" width="10" height="10" rx="2" fill="var(--ink)"/></svg>`}
 function paintDlPanel(){const P=$('dlPanel');if(!P)return;const v=dlOpen;if(!v||!canDl())return;
-  const lv=dlLevel(v),busy=!!DLS[v],off=!navigator.onLine,sz=VSIZE[v]||[5,17];
-  const row=(k,t,sub,on)=>`<button class="dlopt${on?' on':''}" data-k="${k}" ${on||busy||off?'disabled':''}><span><b>${t}</b><small>${sub}</small></span><i aria-hidden="true">${on?'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>':'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10.5l5 5 5-5M5 19.5h14"/></svg>'}</i></button>`;
+  const lv=dlLevel(v),st=DLS[v],off=!navigator.onLine,sz=VSIZE[v]||[5,17];
+  const row=(k,t,info,done)=>{const mine=st&&st.kind===k,sure=dlSure===v+':'+k;let act,ic,cls='',lab,sub=info;
+    if(mine){act='cancel';ic=ring(st.pct);cls='busy';lab='Отменить скачивание';sub='Скачиваю… '+st.pct+'% · '+info.split(' · ').pop()}
+    else if(done){act='del';ic=sure?IC.del:IC.ok;cls=sure?'sure':'on';lab=sure?'Нажмите ещё раз, чтобы удалить':'Скачано. Нажмите, чтобы удалить';if(sure)sub='Нажмите ещё раз, чтобы удалить'}
+    else{act='dl';ic=IC.dl;lab='Скачать';if(off)sub='Нет интернета'}
+    const dis=!mine&&!done&&(!!st||off);
+    return `<div class="dlopt ${cls}"><span><b>${t}</b><small>${sub}</small></span><button class="dlb" data-k="${k}" data-act="${act}" aria-label="${t}: ${lab}" ${dis?'disabled':''}>${ic}</button></div>`};
   P.innerHTML=`<p class="dlt">Скачать для игры без интернета</p>`
     +row('base','Базовый набор',BASE_N+' тем · '+fmtN(wordsIn('base'))+' слов · ≈'+String(sz[0]).replace('.',',')+' МБ',lv==='base'||lv==='all')
-    +row('all','Все слова',CATK.length+' тем · '+fmtN(wordsIn('all'))+' слов · ≈'+sz[1]+' МБ',lv==='all')
-    +(off?'<p class="dlh">Нет интернета — скачать сейчас не получится.</p>':busy?'<p class="dlh">Скачиваю… '+DLS[v].pct+'%</p>':'')
-    +(lv&&!busy?'<button class="link dldel" data-del="'+v+'">Удалить скачанное</button>':'')}
+    +row('all','Все слова',CATK.length+' тем · '+fmtN(wordsIn('all'))+' слов · ≈'+sz[1]+' МБ',lv==='all')}
 function setPct(v,p){if(DLS[v]&&p!==DLS[v].pct){DLS[v].pct=p;paintDl(v);if(dlOpen===v)paintDlPanel()}}
 async function dlVoice(v,kind){if(DLS[v])return;const need=packsFor(kind).filter(p=>!dlDone(v).has(p));if(!need.length)return;
-  DLS[v]={pct:0};renderDl();let ok=true;
-  try{const man=await (await fetch('voice/'+v+'/p/packs.json',{cache:'no-store'})).json();const total=need.reduce((s,p)=>s+man[p][0],0);let got=0;const cache=await caches.open(VCACHE);
-    for(const p of need){const r=await fetch('voice/'+v+'/p/'+p+'.bin',{cache:'no-store'});if(!r.ok)throw new Error('http '+r.status);
+  const ac=new AbortController();DLS[v]={pct:0,kind,ac};renderDl();let res='ok';
+  try{const man=await (await fetch('voice/'+v+'/p/packs.json',{cache:'no-store',signal:ac.signal})).json();const total=need.reduce((s,p)=>s+man[p][0],0);let got=0;const cache=await caches.open(VCACHE);
+    for(const p of need){const r=await fetch('voice/'+v+'/p/'+p+'.bin',{cache:'no-store',signal:ac.signal});if(!r.ok)throw new Error('http '+r.status);
       let buf;if(r.body&&r.body.getReader){const rd=r.body.getReader(),parts=[];for(;;){const {done,value}=await rd.read();if(done)break;parts.push(value);got+=value.length;setPct(v,Math.min(99,Math.floor(got/total*100)))}buf=await new Blob(parts).arrayBuffer()}
       else{buf=await r.arrayBuffer();got+=buf.byteLength;setPct(v,Math.min(99,Math.floor(got/total*100)))}
+      if(ac.signal.aborted)throw new DOMException('','AbortError');
       const hl=new DataView(buf).getUint32(0,true),hdr=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,4,hl)));let off=4+hl;
       await Promise.all(hdr.map(([h,n])=>{const b=buf.slice(off,off+n);off+=n;return cache.put(new Request(new URL('voice/'+v+'/'+h+'.mp3',location.href).href),new Response(b,{headers:{'Content-Type':'audio/mpeg'}}))}));
       const d=dlDone(v);d.add(p);store.set('dlp.'+v,[...d])}}
-  catch(e){ok=false}
+  catch(e){res=ac.signal.aborted?'cancel':'fail'}
   delete DLS[v];renderDl();renderChips();syncSet();
-  toast(ok?'«'+REC[v]+'»: '+(kind==='all'?'все слова':'базовый набор')+' скачан — работает без интернета':'Скачалось не всё — проверьте интернет и попробуйте ещё раз')}
-async function dlDelete(v){try{const c=await caches.open(VCACHE);const ks=await c.keys();await Promise.all(ks.filter(k=>k.url.includes('/voice/'+v+'/')).map(k=>c.delete(k)))}catch(e){}
-  store.set('dlp.'+v,[]);renderDl();renderChips();syncSet();toast('Скачанный голос «'+REC[v]+'» удалён')}
-// если браузер сам очистил хранилище — сбрасываем отметки о скачанном
+  toast(res==='ok'?'«'+REC[v]+'»: '+(kind==='all'?'все слова':'базовый набор')+' скачан — работает без интернета':res==='cancel'?'Скачивание отменено':'Скачалось не всё — проверьте интернет и попробуйте ещё раз')}
+function dlCancel(v){if(DLS[v]&&DLS[v].ac)DLS[v].ac.abort()}
+// «Базовый» удаляет всё скачанное, «Все слова» — только то, что сверх базы
+async function dlDelete(v,kind){const drop=new Set(kind==='all'?packsFor('all').filter(p=>!packsFor('base').includes(p)):packsFor('all'));
+  const keys=new Set();drop.forEach(p=>{const i=p==='core'?-1:+p.slice(1);(i<0?[]:POOL[CATK[i]]).forEach(w=>keys.add(fnv(normK(w))))});
+  try{const c=await caches.open(VCACHE);const ks=await c.keys();const all=drop.has('core');
+    await Promise.all(ks.filter(k=>k.url.includes('/voice/'+v+'/')&&(all||keys.has(k.url.split('/').pop().slice(0,8)))).map(k=>c.delete(k)))}catch(e){}
+  const d=dlDone(v);drop.forEach(p=>d.delete(p));store.set('dlp.'+v,[...d]);renderDl();renderChips();syncSet();toast(kind==='all'?'Удалены слова сверх базового набора':'Скачанный голос «'+REC[v]+'» удалён')}
 async function dlVerify(){if(!canDl())return;let ch=false;for(const v of Object.keys(REC)){if(!dlDone(v).size)continue;
   try{const c=await caches.open(VCACHE);const hit=await c.match(new URL('voice/'+v+'/'+fnv(normK('Начали'))+'.mp3',location.href).href);if(!hit){store.set('dlp.'+v,[]);ch=true}}catch(e){}}
   if(ch){renderDl();renderChips();syncSet()}}
@@ -787,7 +802,8 @@ function playTest(t){heard=false;stopSpeech();const tk=++testTok;testIcon(true);
   setTimeout(()=>{if(tk!==testTok)return;const u=say(t,1);if(!u){testIcon(false);return}const pe=u.onend;u.onend=()=>{pe&&pe();if(tk===testTok)testIcon(false)};
     if(!recV){const pr=u.onerror;u.onerror=e=>{pr&&pr(e);if(tk===testTok)testIcon(false)}}},recV?0:120)}
 function preview(){playTest('Жираф. Пицца.')}
-$('vgrid').addEventListener('click',e=>{const o=e.target.closest('[data-k]');if(o){if(!o.disabled&&dlOpen)dlVoice(dlOpen,o.dataset.k);return}const xd=e.target.closest('[data-del]');if(xd){if(xd.dataset.sure)dlDelete(xd.dataset.del);else{xd.dataset.sure=1;xd.textContent='Точно удалить? Нажмите ещё раз'}return}
+$('vgrid').addEventListener('click',e=>{const o=e.target.closest('[data-act]');if(o){if(o.disabled||!dlOpen)return;const v=dlOpen,k=o.dataset.k,a=o.dataset.act;
+    if(a==='dl')dlVoice(v,k);else if(a==='cancel')dlCancel(v);else if(a==='del'){if(dlSure===v+':'+k){dlSure='';dlDelete(v,k)}else{dlSure=v+':'+k;paintDlPanel();clearTimeout(window.__dsT);window.__dsT=setTimeout(()=>{dlSure='';paintDlPanel()},3000)}}return}
   if(e.target.closest('.dlpanel'))return;const d=e.target.closest('[data-dl]');if(d){dlOpen=dlOpen===d.dataset.dl?'':d.dataset.dl;renderVoices();return}const b=e.target.closest('.chip');if(!b||state!=='idle')return;if(b.dataset.r){recV=b.dataset.r;store.set('recV',recV);renderVoices();preview();return}recV='';store.set('recV','');cur=+b.dataset.i;noVoice=false;const x=presets[cur];
   store.set('voiceURI',x.v?x.v.voiceURI:'');$('vO').textContent=x.name+($('tO').textContent?' · '+$('tO').textContent.toLowerCase():'');renderVoices();preview()});
 const TONES=[['Низкий',0.6],['Обычный',1],['Высокий',1.4]];
