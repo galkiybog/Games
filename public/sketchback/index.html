@@ -395,7 +395,8 @@ body{background-image:none}
 /* онлайн */
 #bd [hidden],#draw [hidden],#lob [hidden],#setS [hidden],.htop [hidden],.lob[hidden]{display:none!important}
 .dart{min-width:58px;height:58px;min-height:0;padding:0 18px;border-radius:29px;border:2.5px solid #ffd23f;background:#fff;color:#1d1c22;font:700 28px/1 Caveat,cursive;display:flex;align-items:center;justify-content:center;gap:6px;box-shadow:0 6px 18px -8px #0005;pointer-events:auto}
-.dart svg{width:20px;height:20px;flex:none}.vrow{display:inline-flex;align-items:center;gap:8px;max-width:100%}
+.dart svg{width:20px;height:20px;flex:none}.shv{display:flex;align-items:center;justify-content:space-between;gap:12px}.shv .dbtn{width:52px;height:52px;flex:none}
+.vrow{display:inline-flex;align-items:center;gap:8px;max-width:100%}
 .vdl{width:44px;height:44px;min-height:0;padding:0;border-radius:50%;border:1.5px solid var(--line);background:var(--paper);color:var(--ink);display:grid;place-items:center;flex:none;position:relative}
 .vdl svg{width:22px;height:22px}.vdl.busy svg{position:absolute;inset:0;width:44px;height:44px}.vdl.busy{border-color:transparent}
 .vdl b{font-size:11px;font-weight:700;font-variant-numeric:tabular-nums;position:relative}
@@ -573,12 +574,11 @@ html.lobon #veil{z-index:31}html.lobon #setSheet{z-index:32}html.lobon #veil2{z-
 </section>
 <div class="veil v2" id="veil2"></div>
 <section class="sheet subsh" id="voiceSheet" role="dialog" aria-modal="true" aria-label="Голос">
-  <div class="grab" aria-hidden="true"></div><div class="sh"><h2>Голос</h2></div>
+  <div class="grab" aria-hidden="true"></div><div class="sh shv"><h2>Голос</h2><button class="dbtn" id="test" aria-label="Послушать голос"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M8 5l11 7-11 7z" fill="currentColor"/></svg></button></div>
   <div class="opts"><div class="sin"><div class="chips" id="vgrid"></div><p class="hint" id="vhint"></p>
           <div class="srow2 sub2"><span>Тон</span><div class="chips" id="tgrid"></div></div><i id="tO" hidden></i>
           <div class="srow2 sub2"><span>Темп речи</span><span class="stp"><button data-t="rate" data-d="-1" aria-label="Темп: меньше">−</button><b id="rateO"></b><button data-t="rate" data-d="1" aria-label="Темп: больше">+</button><input type="range" id="rate" min="0.6" max="1.6" step="0.1" value="1" hidden></span></div>
           <label class="srow2 sub2 sw2"><span>Показывать слово на экране</span><input type="checkbox" id="show" role="switch"></label>
-          <button class="link" id="test">Проверить голос</button>
           <details class="hint"><summary class="diag">Что видит браузер</summary><pre id="vdiag"></pre></details></div></div>
 </section>
 <section class="sheet subsh" id="themeSheet" role="dialog" aria-modal="true" aria-label="Темы">
@@ -688,7 +688,7 @@ document.addEventListener('pointerdown',auUnlock,true);
 function preloadClips(list){if(!recV)return;list.forEach(t=>{const u=clipURL(t);if(clipBlobs.has(u))return;clipBlobs.set(u,null);
   fetch(u).then(r=>r.ok?r.blob():null).then(b=>{if(b)clipBlobs.set(u,URL.createObjectURL(b));else clipBlobs.delete(u)}).catch(()=>clipBlobs.delete(u))})}
 function preloadRound(ws){preloadClips(['Начали','Это было последнее слово','Стоп! Время вышло',...ws.map((w,i)=>numW(i+1)),...ws])}
-function stopSpeech(){auTok++;try{AU.pause()}catch(e){}if(synth)try{synth.cancel()}catch(e){}}
+function stopSpeech(){auTok++;if(typeof testIcon==='function'&&testOn){testTok++;testIcon(false)}try{AU.pause()}catch(e){}if(synth)try{synth.cancel()}catch(e){}}
 function say(text,check){if(!recV)return sayDev(text,check);
   const o={onend:null},tok=++auTok,parts=String(text).split(/\.\s*/).map(x=>x.trim()).filter(Boolean);let i=0;auUnl=true;
   const step=()=>{if(tok!==auTok)return;if(i>=parts.length){o.onend&&o.onend();return}const ph=parts[i++],u=clipURL(ph);
@@ -730,7 +730,12 @@ async function dlVoice(v){if(DLS[v]||store.get('dl.'+v,false))return;DLS[v]={pct
       done++;const p=Math.floor(done/list.length*100);if(p!==DLS[v].pct){DLS[v].pct=p;paintDl(v)}}};
     await Promise.all(Array.from({length:12},worker));ok=!bad}catch(e){}
   delete DLS[v];if(ok){store.set('dl.'+v,true);toast('Голос «'+REC[v]+'» скачан — работает без интернета')}else toast('Скачалось не всё — проверьте интернет и нажмите ещё раз');paintDl(v)}
-function preview(){heard=false;stopSpeech();setTimeout(()=>say('Жираф. Пицца.',1),recV?0:120)}
+var testOn=false,testTok=0;
+function testIcon(on){testOn=on;const b=$('test');b.innerHTML=on?'<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1" fill="currentColor"/><rect x="14" y="5" width="4" height="14" rx="1" fill="currentColor"/></svg>':'<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M8 5l11 7-11 7z" fill="currentColor"/></svg>';b.setAttribute('aria-label',on?'Остановить':'Послушать голос')}
+function playTest(t){heard=false;stopSpeech();const tk=++testTok;testIcon(true);
+  setTimeout(()=>{if(tk!==testTok)return;const u=say(t,1);if(!u){testIcon(false);return}const pe=u.onend;u.onend=()=>{pe&&pe();if(tk===testTok)testIcon(false)};
+    if(!recV){const pr=u.onerror;u.onerror=e=>{pr&&pr(e);if(tk===testTok)testIcon(false)}}},recV?0:120)}
+function preview(){playTest('Жираф. Пицца.')}
 $('vgrid').addEventListener('click',e=>{const d=e.target.closest('[data-dl]');if(d){dlVoice(d.dataset.dl);return}const b=e.target.closest('.chip');if(!b||state!=='idle')return;if(b.dataset.r){recV=b.dataset.r;store.set('recV',recV);renderVoices();preview();return}recV='';store.set('recV','');cur=+b.dataset.i;noVoice=false;const x=presets[cur];
   store.set('voiceURI',x.v?x.v.voiceURI:'');$('vO').textContent=x.name+($('tO').textContent?' · '+$('tO').textContent.toLowerCase():'');renderVoices();preview()});
 const TONES=[['Низкий',0.6],['Обычный',1],['Высокий',1.4]];
@@ -756,7 +761,7 @@ function sayDev(text,check){if(!synth){warn('В этом окне нет озв�
   try{synth.resume();synth.speak(u)}catch(e){warn('Озвучка заблокирована в этом окне. Откройте страницу в браузере.')}
   if(check&&u.voice&&!navigator.onLine)setTimeout(()=>{if(!heard)fallback()},1200);
   if(check)setTimeout(()=>{if(!heard)warn('Звук не запустился. Проверьте: беззвучный режим на iPhone выключен (он глушит озвучку), громкость поднята. Если не помогло — окно внутри приложения не даёт звук: откройте ссылку в Safari или Chrome.')},2500);return u}
-$('test').addEventListener('click',()=>{heard=false;stopSpeech();setTimeout(()=>say('Слон. Велосипед. Радуга.',1),recV?0:120)});
+$('test').addEventListener('click',()=>{if(testOn){stopSpeech();testIcon(false)}else playTest('Слон. Велосипед. Радуга.')});
 
 const NUMW=['ноль','один','два','три','четыре','пять','шесть','семь','восемь','девять','десять','одиннадцать','двенадцать','тринадцать','четырнадцать','пятнадцать','шестнадцать','семнадцать','восемнадцать','девятнадцать'];
 const TENS={2:'двадцать',3:'тридцать',4:'сорок',5:'пятьдесят'};
