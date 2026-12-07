@@ -670,6 +670,7 @@ function quality(v){const s=(v.voiceURI+' '+v.name).toLowerCase();return /premiu
 function label(v){const um=/com\.apple\..*\.([A-Za-z]+)$/.exec(v.voiceURI||'');const raw=um?um[1]:v.name.replace(/\s*\(.*?\)\s*/g,' ').replace(/(enhanced|premium|compact)/ig,'').trim();const k=raw.toLowerCase().split(/\s+/)[0];
   const ru=RUN[k]||raw;const g=MALE.test(v.name+' '+v.voiceURI)&&!/female/i.test(v.name+v.voiceURI)?'муж.':'';return{ru,g}}
 // ---- записанные голоса игры (не зависят от озвучки телефона) ----
+var dlBusy=false,VSIZE={denis:15,dmitri:13};
 var REC={denis:'Денис',dmitri:'Дмитрий'},recV=store.get('recV','denis');if(recV&&!REC[recV])recV='denis';
 var AU=new Audio(),auTok=0,auUnl=false,clipBlobs=new Map();AU.preload='auto';AU.setAttribute('playsinline','');
 try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
@@ -712,7 +713,7 @@ function renderVoices(){
   $('tgrid').closest('.srow2').hidden=!!recV;$('vhint').hidden=!!recV;renderDl()}
 function renderDl(){const b=$('dlv');if(!b)return;b.hidden=!recV||!('serviceWorker' in navigator)||location.protocol!=='https:';if(b.hidden||dlBusy)return;
   b.textContent=store.get('dl.'+recV,false)?'Голос «'+REC[recV]+'» скачан для игры без интернета ✓':'Скачать голос «'+REC[recV]+'» для игры без интернета (≈'+(VSIZE[recV]||15)+' МБ)'}
-var dlBusy=false,VSIZE={denis:15,dmitri:13};
+
 async function dlVoice(){if(dlBusy||!recV)return;dlBusy=true;const v=recV,b=$('dlv');
   try{const list=await (await fetch('voice/'+v+'/list.json')).json();let done=0,bad=0;b.textContent='Скачиваю… 0%';
     const q=list.slice();const worker=async()=>{while(q.length){const h=q.shift();try{const r=await fetch('voice/'+v+'/'+h+'.mp3');if(!r.ok)bad++;await r.arrayBuffer()}catch(e){bad++}done++;if(done%25===0)b.textContent='Скачиваю… '+Math.round(done/list.length*100)+'%'}};
