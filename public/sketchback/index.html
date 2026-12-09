@@ -433,6 +433,29 @@ body{background-image:none}
 .dbot .dart{min-width:88px;height:88px;border-radius:44px;font-size:40px;padding:0 24px}.dbot .dart svg{width:28px;height:28px}
 .onchip{position:relative;margin-right:8px}
 .onchip i{position:absolute;right:7px;top:7px;width:9px;height:9px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 2px var(--paper)}.onchip.off i{background:var(--bad)}
+.rev{position:fixed;inset:0;z-index:35;background:var(--bg);display:flex;flex-direction:column;max-width:620px;margin:0 auto;padding:max(16px,env(safe-area-inset-top)) 16px 0}
+.rev[hidden]{display:none!important}
+.revh{display:flex;align-items:center;justify-content:space-between;min-height:48px}.revh h2{font:700 var(--g-lg)/1.1 Caveat,cursive;margin:0}
+.revbar{display:flex;align-items:center;gap:12px;margin:8px 0}.revbar .dbtn{width:52px;height:52px;flex:none}
+.seg{flex:1;display:grid;grid-template-columns:1fr 1fr;background:color-mix(in srgb,var(--line) 70%,transparent);border-radius:26px;padding:4px;gap:4px}
+.seg button{height:44px;min-height:0;border:0;border-radius:22px;background:transparent;color:var(--ink);font:500 var(--f-md) Rubik,system-ui,sans-serif}
+.seg button[aria-pressed=true]{background:var(--paper);box-shadow:0 2px 8px -3px #0004;font-weight:600}
+.revcats{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 8px;scrollbar-width:none;flex:none}.revcats::-webkit-scrollbar{display:none}
+.revcats .chip{flex:none;white-space:nowrap}.revcats .chip b{margin-left:6px;color:var(--bad);font-weight:700}
+.revinfo{font-size:var(--f-xs);color:var(--mute);margin:2px 6px 8px}
+.revl{list-style:none;margin:0;padding:0 0 12px;overflow-y:auto;flex:1;overscroll-behavior:contain}
+.revl li{display:flex;align-items:center;gap:10px;min-height:56px;padding:0 6px 0 10px;border-bottom:1px solid var(--line);border-radius:14px;scroll-margin:80px}
+.revl li.cur{background:color-mix(in srgb,var(--hl) 35%,transparent)}
+.revl .rn{font:700 22px/1 Caveat,cursive;color:var(--mute);min-width:1.6em}
+.revl .rw{flex:1;font-size:var(--f-md)}
+.revl .rp{width:44px;height:44px;min-height:0;padding:0;border:0;border-radius:50%;background:transparent;color:var(--ink);display:grid;place-items:center;flex:none}
+.revl .rb{display:flex;align-items:center;gap:6px;height:44px;padding:0 12px 0 10px;border-radius:22px;border:1.5px solid var(--line);background:var(--paper);color:var(--mute);font:500 var(--f-xs) Rubik,system-ui,sans-serif;min-height:0;flex:none}
+.revl .rb i{width:18px;height:18px;border-radius:5px;border:2px solid currentColor;display:grid;place-items:center}
+.revl li.bad .rb{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 12%,var(--paper));color:var(--bad)}
+.revl .rb svg{opacity:0}.revl li.bad .rb svg{opacity:1}
+.revl li.bad .rb i{background:var(--bad);border-color:var(--bad);color:#fff}
+.revl li.bad .rw{color:var(--bad)}
+.revf{position:sticky;bottom:0;padding:12px 0 calc(14px + env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--bg) 14px);display:flex;justify-content:center}
 .lob{position:fixed;inset:0;z-index:30;background:var(--bg);overflow-y:auto;overscroll-behavior:contain}
 .lobin{max-width:620px;margin:0 auto;padding:max(20px,env(safe-area-inset-top)) 16px 0;min-height:100%;display:flex;flex-direction:column}
 .lobh{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px}
@@ -610,12 +633,24 @@ html.lobon #veil{z-index:31}html.lobon #setSheet{z-index:32}html.lobon #veil2{z-
   <div class="grab" aria-hidden="true"></div><div class="sh"><h2>Темы</h2></div>
   <div class="opts"><div class="sin"><div class="chips" id="chips"></div><p class="hint" id="chipsH" hidden></p>
           <label class="srow2 sub2 sw2"><span>Не повторять слова<small id="usedH"></small></span><input type="checkbox" id="norep" role="switch" checked></label>
-          <button class="link" id="reset">Сбросить историю слов</button></div></div>
+          <button class="link" id="reset">Сбросить историю слов</button>
+          <button class="link" id="openRev">Прослушать слова и отметить плохие</button></div></div>
 </section>
 <section class="sheet subsh" id="colorSheet" role="dialog" aria-modal="true" aria-label="Цвет команды">
   <div class="grab" aria-hidden="true"></div><div class="sh"><h2 id="colT">Цвет</h2></div>
   <div class="opts"><div class="pal2" id="pal2"></div></div>
 </section>
+<div class="rev" id="rev" hidden role="dialog" aria-modal="true" aria-labelledby="revH">
+  <header class="revh"><h2 id="revH">Проверка озвучки</h2><button class="bround" id="revX" aria-label="Закрыть"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>
+  <div class="revbar">
+    <div class="seg" id="revV" role="group" aria-label="Голос"></div>
+    <button class="dbtn" id="revPlay" aria-label="Слушать все слова темы подряд"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M8 5l11 7-11 7z" fill="currentColor"/></svg></button>
+  </div>
+  <div class="revcats" id="revC"></div>
+  <p class="revinfo" id="revI"></p>
+  <ol class="revl" id="revL"></ol>
+  <div class="revf"><button class="nxgo" id="revSend">Отправить отмеченные</button></div>
+</div>
 <div class="lob" id="lob" hidden role="dialog" aria-modal="true" aria-labelledby="lobH">
   <div class="lobin">
     <header class="lobh"><h2 id="lobH">Онлайн-игра</h2><button class="bround" id="lobX" aria-label="Закрыть" hidden><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>
@@ -673,7 +708,7 @@ const R=()=>viewing()||rounds[rounds.length-1];
 // UI: настройки
 const cnt=$('cnt'),gap=$('gap'),rate=$('rate');
 cnt.value=store.get('cnt',25);gap.value=store.get('gap',2.5);rate.value=store.get('rate',1);$('show').checked=store.get('show',false);
-function allPool(){const s=new Set();let use=sel;if(typeof themeOff==='function'){const ok=sel.filter(c=>!themeOff(c));if(ok.length)use=ok}use.forEach(c=>POOL[c]&&POOL[c].forEach(w=>s.add(w)));return[...s]}
+function allPool(){const s=new Set();let use=sel;if(typeof themeOff==='function'){const ok=sel.filter(c=>!themeOff(c));if(ok.length)use=ok}const bd=(typeof badSet==='function'&&recV)?badSet(recV):null;use.forEach(c=>POOL[c]&&POOL[c].forEach(w=>{if(!bd||!bd.has(w))s.add(w)}));return[...s]}
 function syncSet(){
   $('cntO').textContent=cnt.value;$('gapO').textContent=(+gap.value).toFixed(1).replace('.0','').replace('.',',');$('rateO').textContent='×'+(+rate.value).toFixed(1).replace('.',',');
   const t=Math.round(cnt.value*gap.value);$('total').textContent='≈ '+(t>=60?Math.floor(t/60)+' мин'+(t%60?' '+t%60+' с':''):t+' с');
@@ -842,13 +877,47 @@ function sayDev(text,check){if(!synth){warn('В этом окне нет озв�
   try{synth.resume();synth.speak(u)}catch(e){warn('Озвучка заблокирована в этом окне. Откройте страницу в браузере.')}
   if(check&&u.voice&&!navigator.onLine)setTimeout(()=>{if(!heard)fallback()},1200);
   if(check)setTimeout(()=>{if(!heard)warn('Звук не запустился. Проверьте: беззвучный режим на iPhone выключен (он глушит озвучку), громкость поднята. Если не помогло — окно внутри приложения не даёт звук: откройте ссылку в Safari или Chrome.')},2500);return u}
+
+// ---- проверка озвучки: прослушать темы и отметить плохо звучащие слова ----
+var revV='',revCat='',revIdx=-1,revTok=0,RA=new Audio();RA.setAttribute('playsinline','');
+function badSet(v){return new Set(store.get('bad.'+v,[]))}
+function revUrl(v,w){return 'voice/'+v+'/'+fnv(normK(w))+'.mp3'}
+function revStop(){revTok++;revIdx=-1;try{RA.pause()}catch(e){}revPaint()}
+async function revPlayOne(i,tok){const w=POOL[revCat][i];revIdx=i;revPaint(true);
+  try{const r=await fetch(revUrl(revV,w));if(!r.ok)throw 0;const b=await r.blob();if(tok!==revTok)return false;const u=URL.createObjectURL(b);
+    await new Promise(res=>{RA.onended=res;RA.onerror=res;RA.src=u;RA.playbackRate=1;const p=RA.play();if(p)p.catch(res)});URL.revokeObjectURL(u)}catch(e){}
+  return tok===revTok}
+async function revRun(from,all){revStop();const tok=revTok;for(let i=from;i<POOL[revCat].length;i++){if(!await revPlayOne(i,tok))return;if(!all)break;await new Promise(r=>setTimeout(r,450));if(tok!==revTok)return}
+  if(tok===revTok){revIdx=-1;revTok++;revPaint()}}
+function revPaint(scroll){const bad=badSet(revV),ws=POOL[revCat]||[];
+  $('revV').innerHTML=Object.entries(REC).map(([k,n])=>`<button data-v="${k}" aria-pressed="${k===revV}">${n}</button>`).join('');
+  $('revC').innerHTML=CATK.map(c=>{const n=POOL[c].filter(w=>bad.has(w)).length;return `<button class="chip" data-c="${esc(c)}" aria-pressed="${c===revCat}">${esc(c)}${n?`<b>${n}</b>`:''}</button>`}).join('');
+  const playing=revIdx>=0;$('revPlay').innerHTML=playing?'<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1" fill="currentColor"/><rect x="14" y="5" width="4" height="14" rx="1" fill="currentColor"/></svg>':'<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M8 5l11 7-11 7z" fill="currentColor"/></svg>';
+  $('revPlay').setAttribute('aria-label',playing?'Остановить':'Слушать все слова темы подряд');
+  const tot=[...Object.keys(REC)].reduce((s,v)=>s+badSet(v).size,0);
+  $('revI').textContent=ws.length+' слов · отмечено в теме: '+ws.filter(w=>bad.has(w)).length+' · всего отмечено: '+tot+'. Отмеченные слова не попадают в игру этим голосом.';
+  const L=$('revL');if(L.dataset.k!==revV+'|'+revCat||L.children.length!==ws.length){L.dataset.k=revV+'|'+revCat;
+    L.innerHTML=ws.map((w,i)=>`<li data-i="${i}"><span class="rn">${i+1}</span><span class="rw">${esc(w)}</span><button class="rp" data-p="${i}" aria-label="Прослушать «${esc(w)}»"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M8 5l11 7-11 7z" fill="currentColor"/></svg></button><button class="rb" data-b="${i}" aria-label="Отметить «${esc(w)}» как плохо звучащее"><i><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></i>плохо</button></li>`).join('')}
+  [...L.children].forEach((li,i)=>{li.classList.toggle('bad',bad.has(ws[i]));li.classList.toggle('cur',i===revIdx);li.querySelector('.rb').setAttribute('aria-pressed',bad.has(ws[i]))});
+  if(scroll&&revIdx>=0)L.children[revIdx].scrollIntoView({block:'nearest',behavior:'smooth'})}
+$('openRev').addEventListener('click',()=>{revV=recV||RECDEF;revCat=sel[0]||CATK[0];closeCard();$('rev').hidden=false;document.documentElement.classList.add('lock');revPaint()});
+$('revX').addEventListener('click',()=>{revStop();$('rev').hidden=true;document.documentElement.classList.remove('lock')});
+$('revV').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(!b)return;revStop();revV=b.dataset.v;revPaint()});
+$('revC').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b)return;revStop();revCat=b.dataset.c;$('revL').scrollTop=0;revPaint();b.scrollIntoView({inline:'nearest',block:'nearest'})});
+$('revPlay').addEventListener('click',()=>{if(revIdx>=0)revStop();else revRun(0,true)});
+$('revL').addEventListener('click',e=>{const p=e.target.closest('[data-p]');if(p){revRun(+p.dataset.p,false);return}
+  const b=e.target.closest('[data-b]');if(b){const w=POOL[revCat][+b.dataset.b],s_=badSet(revV);s_.has(w)?s_.delete(w):s_.add(w);store.set('bad.'+revV,[...s_]);revPaint();syncSet()}});
+$('revSend').addEventListener('click',async()=>{const lines=Object.entries(REC).map(([v,n])=>{const b=[...badSet(v)];return b.length?n+' голос ('+b.length+'): '+b.join(', '):''}).filter(Boolean);
+  if(!lines.length){toast('Пока ничего не отмечено');return}const t='Sketchback — плохо озвученные слова\n'+lines.join('\n');
+  try{if(navigator.share){await navigator.share({text:t});return}}catch(e){if(e.name==='AbortError')return}
+  try{await navigator.clipboard.writeText(t);toast('Список скопирован — вставьте его в чат с Claude')}catch(e){toast(t)}});
 $('test').addEventListener('click',()=>{if(testOn){stopSpeech();testIcon(false)}else playTest('Слон. Велосипед. Радуга.')});
 
 const NUMW=['ноль','один','два','три','четыре','пять','шесть','семь','восемь','девять','десять','одиннадцать','двенадцать','тринадцать','четырнадцать','пятнадцать','шестнадцать','семнадцать','восемнадцать','девятнадцать'];
 const TENS={2:'двадцать',3:'тридцать',4:'сорок',5:'пятьдесят'};
 const numW=n=>n<20?NUMW[n]:TENS[Math.floor(n/10)]+(n%10?' '+NUMW[n%10]:'');
 const cap=t=>t.charAt(0).toUpperCase()+t.slice(1);
-function sayNum(n,w){if(recV){say(cap(numW(n))+'. '+cap(w)+'.');return}const u=say(cap(numW(n))+'.');let done=false;const go=()=>{if(done||state!=='play')return;done=true;say(cap(w)+'.')};
+function sayNum(n,w){if(recV)return say(cap(numW(n))+'. '+cap(w)+'.');const u=say(cap(numW(n))+'.');let done=false;const go=()=>{if(done||state!=='play')return;done=true;say(cap(w)+'.')};
   if(u){const prev=u.onend;u.onend=()=>{prev&&prev();setTimeout(go,280)}}setTimeout(go,1600)}
 function setBig(t){const el=$('big');t=String(t);el.innerHTML='';el.append(t);const mk=document.createElement('i');el.append(mk);
   try{const cs=getComputedStyle(el),fs=parseFloat(cs.fontSize),k=2,ox=fs*.5,oy=fs*1.4;
@@ -894,10 +963,13 @@ function setBtns(){if($('dpause')){const pz=state==='pause';$('dpause').innerHTM
 function next(){
   if(state!=='play')return;
   if(idx>=words.length){if(!$('draw').hidden){dictDone=true;cancelAnimationFrame(raf);$('dhint').textContent='диктовка окончена — дорисуйте и жмите подсчёт';setBtns();paintDraw();say('Это было последнее слово');onlSend({t:'dictdone'});return}return finish()}
-  const w=words[idx];idx++;onlSend({t:'tick',idx});sayNum(idx,w);if(!$('draw').hidden)$('dhint').textContent='звучит '+idx+' из '+words.length;
+  const w=words[idx];idx++;onlSend({t:'tick',idx});const su=sayNum(idx,w);if(!$('draw').hidden)$('dhint').textContent='звучит '+idx+' из '+words.length;
   setBig(idx);$('of').textContent='из '+words.length;$('status').textContent='Рисуйте!';paintTot();paintWord();
-  const ms=gap.value*1000;tLeft=ms;animTick(ms);timer=setTimeout(next,ms);
+  // отсчёт времени на рисунок начинается, когда слово договорено — иначе следующее слово обрывает предыдущее
+  const ms=gap.value*1000,tk=++nextTok;tLeft=ms;tStart=performance.now();let gone=false;const go=()=>{if(gone||tk!==nextTok||state!=='play')return;gone=true;clearTimeout(timer);animTick(ms);timer=setTimeout(next,ms)};
+  if(su&&typeof su==='object'){const pe=su.onend;su.onend=()=>{pe&&pe();go()};timer=setTimeout(go,6000)}else go();
 }
+var nextTok=0;
 function start(){
   if(state==='pause'){onlSend({t:'pause',v:false});state='play';setBtns();$('status').textContent='Рисуйте!';const ms=Math.max(400,tLeft);animTick(ms);timer=setTimeout(next,ms);return}
   if(ONLINE)return onlStart();
