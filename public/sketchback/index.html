@@ -625,7 +625,7 @@ html.lobon #veil{z-index:31}html.lobon #setSheet{z-index:32}html.lobon #veil2{z-
   <div class="grab" aria-hidden="true"></div><div class="sh shv"><h2>Голос</h2><button class="dbtn" id="test" aria-label="Послушать голос"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M8 5l11 7-11 7z" fill="currentColor"/></svg></button></div>
   <div class="opts"><div class="sin"><div class="chips" id="vgrid"></div><p class="hint" id="vhint" hidden></p>
           <div class="srow2 sub2" hidden><span>Тон</span><div class="chips" id="tgrid"></div></div><i id="tO" hidden></i>
-          <div class="srow2 sub2"><span>Темп речи</span><span class="stp"><button data-t="rate" data-d="-1" aria-label="Темп: меньше">−</button><b id="rateO"></b><button data-t="rate" data-d="1" aria-label="Темп: больше">+</button><input type="range" id="rate" min="0.6" max="1.6" step="0.1" value="1" hidden></span></div>
+          <div class="srow2 sub2"><span>Темп речи</span><span class="stp"><button data-t="rate" data-d="-1" aria-label="Темп: меньше">−</button><b id="rateO"></b><button data-t="rate" data-d="1" aria-label="Темп: больше">+</button><input type="range" id="rate" min="0.6" max="1.6" step="0.1" value="1.2" hidden></span></div>
           <label class="srow2 sub2 sw2"><span>Показывать слово на экране</span><input type="checkbox" id="show" role="switch"></label>
           <details class="hint" hidden><summary class="diag">Что видит браузер</summary><pre id="vdiag"></pre></details></div></div>
 </section>
@@ -707,7 +707,7 @@ const R=()=>viewing()||rounds[rounds.length-1];
 
 // UI: настройки
 const cnt=$('cnt'),gap=$('gap'),rate=$('rate');
-cnt.value=store.get('cnt',25);gap.value=store.get('gap',2.5);rate.value=store.get('rate',1);$('show').checked=store.get('show',false);
+cnt.value=store.get('cnt',25);gap.value=store.get('gap',2.5);rate.value=(store.get('rateV',0)<2?(store.set('rate',1.2),store.set('rateV',2),1.2):store.get('rate',1.2));$('show').checked=store.get('show',false);
 function allPool(){const s=new Set();let use=sel;if(typeof themeOff==='function'){const ok=sel.filter(c=>!themeOff(c));if(ok.length)use=ok}const bd=(typeof badSet==='function'&&recV)?badSet(recV):null;use.forEach(c=>POOL[c]&&POOL[c].forEach(w=>{if(!bd||!bd.has(w))s.add(w)}));return[...s]}
 function syncSet(){
   $('cntO').textContent=cnt.value;$('gapO').textContent=(+gap.value).toFixed(1).replace('.0','').replace('.',',');$('rateO').textContent='×'+(+rate.value).toFixed(1).replace('.',',');
@@ -799,7 +799,7 @@ async function dlVerify(){if(!canDl())return;let ch=false;for(const v of Object.
 addEventListener('online',()=>{renderChips();syncSet();paintDlPanel()});addEventListener('offline',()=>{renderChips();syncSet();paintDlPanel()});
 var DLS={},VSIZE={vosk1:[4.5,17],vosk4:[4.3,16]};
 var REC={vosk1:'Женский',vosk4:'Мужской'},RECI={vosk1:'женским голосом',vosk4:'мужским голосом'},RECL=v=>REC[v].toLowerCase()+' голос',RECDEF='vosk1',recV=store.get('recV',RECDEF);if(!REC[recV])recV=RECDEF;
-var AU=new Audio(),AU2=new Audio(),AUS=[AU,AU2],auTok=0,auUnl=false,clipBlobs=new Map(),CLIPGAP=120;AUS.forEach(a=>{a.preload='auto';a.setAttribute('playsinline','')});
+var AU=new Audio(),AU2=new Audio(),AUS=[AU,AU2],auTok=0,auUnl=false,clipBlobs=new Map(),CLIPGAP=96;AUS.forEach(a=>{a.preload='auto';a.setAttribute('playsinline','')});
 try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
 function fnv(t){let h=0x811c9dc5;for(let i=0;i<t.length;i++){h^=t.charCodeAt(i);h=Math.imul(h,0x01000193)>>>0}return h.toString(16).padStart(8,'0')}
 var normK=t=>t.toLowerCase().replace(/[^а-яёa-z0-9 \-]/g,' ').replace(/\s+/g,' ').trim();
@@ -965,9 +965,11 @@ function next(){
   if(idx>=words.length){if(!$('draw').hidden){dictDone=true;cancelAnimationFrame(raf);$('dhint').textContent='диктовка окончена — дорисуйте и жмите подсчёт';setBtns();paintDraw();say('Это было последнее слово');onlSend({t:'dictdone'});return}return finish()}
   const w=words[idx];idx++;onlSend({t:'tick',idx});const su=sayNum(idx,w);if(!$('draw').hidden)$('dhint').textContent='звучит '+idx+' из '+words.length;
   setBig(idx);$('of').textContent='из '+words.length;$('status').textContent='Рисуйте!';paintTot();paintWord();
-  // отсчёт времени на рисунок начинается, когда слово договорено — иначе следующее слово обрывает предыдущее
-  const ms=gap.value*1000,tk=++nextTok;tLeft=ms;tStart=performance.now();let gone=false;const go=()=>{if(gone||tk!==nextTok||state!=='play')return;gone=true;clearTimeout(timer);animTick(ms);timer=setTimeout(next,ms)};
-  if(su&&typeof su==='object'){const pe=su.onend;su.onend=()=>{pe&&pe();go()};timer=setTimeout(go,6000)}else go();
+  // таймер идёт от начала слова; если озвучка ещё не закончилась — ждём её конца и начинаем следующее через 0,1 с. Слова не обрываются.
+  const ms=gap.value*1000,tk=++nextTok;tLeft=ms;let speaking=!!(su&&typeof su==='object'),due=false;
+  const fire=()=>{if(tk===nextTok&&state==='play')next()};
+  if(speaking){const pe=su.onend;su.onend=()=>{pe&&pe();speaking=false;if(due&&tk===nextTok){clearTimeout(timer);timer=setTimeout(fire,100)}}}
+  animTick(ms);timer=setTimeout(()=>{if(speaking){due=true;timer=setTimeout(fire,8000)}else fire()},ms);
 }
 var nextTok=0;
 function start(){
