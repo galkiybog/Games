@@ -433,6 +433,15 @@ body{background-image:none}
 .dbot .dart{min-width:88px;height:88px;border-radius:44px;font-size:40px;padding:0 24px}.dbot .dart svg{width:28px;height:28px}
 .onchip{position:relative;margin-right:8px}
 .onchip i{position:absolute;right:7px;top:7px;width:9px;height:9px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 2px var(--paper)}.onchip.off i{background:var(--bad)}
+.modeseg{margin:0 0 10px}.modeseg button{font-size:var(--f-sm);white-space:nowrap}
+.hp-d{display:flex;align-items:center;gap:6px;min-width:0;overflow:hidden}.hp-d .m,.hp-d .dot,.hp-r{flex:none}.hp-d b{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.hmore{position:relative}.hmore.net::after{content:"";position:absolute;right:5px;top:5px;width:10px;height:10px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 2px var(--paper)}.hmore.net.off::after{background:var(--bad)}
+#remoteCard{padding:4px 0 0}.rmtx{margin:10px 16px 2px;font-size:var(--f-sm);color:var(--mute);line-height:1.4}
+.mhint{margin:-2px 8px 10px;font-size:var(--f-xs);color:var(--bad)}
+.rmlist{margin:6px 6px 14px;padding-left:20px;line-height:1.45;font-size:var(--f-sm)}.rmlist li+li{margin-top:6px}
+#onlSheet .srow2 small{display:block;font-size:var(--f-xs);color:var(--mute);margin-top:2px}
+#onlCreate{width:100%;margin:12px 0 8px}
+.rules{padding:6px 18px 24px;line-height:1.45;font-size:var(--f-md)}.rules ol{padding-left:22px;margin:10px 0}.rules li{margin:0 0 10px}.rules p{margin:6px 0}
 #drawCard{margin-top:16px}
 .rev{position:fixed;inset:0;z-index:35;background:var(--bg);display:flex;flex-direction:column;max-width:620px;margin:0 auto;padding:max(16px,env(safe-area-inset-top)) 16px 0}
 .rev[hidden]{display:none!important}
@@ -500,6 +509,7 @@ html.lobon #veil{z-index:31}html.lobon #setSheet{z-index:32}html.lobon #veil2{z-
     <div class="hpill" id="turnPill"><button class="hp-r" id="roundB" aria-label="Выбрать раунд"></button><span class="sep"></span><button class="hp-d" id="drawB"></button></div>
     <span class="bsp"></span>
     <button class="bround onchip" id="onlChip" hidden aria-label="Онлайн-комната"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.6-3.2 2.9-5 5.5-5s4.9 1.8 5.5 5"/><circle cx="17" cy="9" r="2.6"/><path d="M15.8 14.2c2.3.1 4.1 1.7 4.7 4.8"/></svg><i></i></button>
+    <button class="bround" id="rulesB" aria-label="Правила игры"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v6"/><circle cx="12" cy="7.6" r="1.2" fill="currentColor" stroke="none"/></svg></button>
     <button class="bround hmore" id="openSet" aria-label="Настройки"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>
   </header>
   <section class="hstage" aria-live="polite">
@@ -552,7 +562,12 @@ html.lobon #veil{z-index:31}html.lobon #setSheet{z-index:32}html.lobon #veil2{z-
   <div class="opts" id="setS">
     <div class="scard" id="drawCard"><label class="srow2 sw2"><span>Рисовать на телефоне</span><input type="checkbox" id="drawMode" role="switch"></label></div>
     <p class="grp">Режим</p>
-    <div class="scard"><button class="srow2 nav" id="openOnl"><span>Онлайн-игра<small id="onlS">с разных телефонов по ссылке</small></span><i id="onlO">Создать</i></button></div>
+    <div class="seg modeseg" id="modeSeg" role="group" aria-label="Режим игры"><button data-mode="local">На 1 устройстве</button><button data-mode="remote">Удалённо</button></div>
+    <div class="scard" id="remoteCard" hidden>
+      <p class="rmtx" id="rmT"></p>
+      <button class="srow2 nav" id="openOnl"><span id="onlL">Создать комнату<small id="onlS"></small></span><i id="onlO"></i></button>
+    </div>
+    <p class="mhint" id="modeHint" hidden></p>
     <p class="grp" id="gameGrp">Игра</p>
     <div class="scard" id="gameCard">
       <div class="srow2"><span>Команды</span><span class="stp"><button data-t="nt" data-d="-1" aria-label="Команды: меньше">−</button><b id="ntO"></b><button data-t="nt" data-d="1" aria-label="Команды: больше">+</button><input type="range" id="nt" min="2" max="8" step="1" value="3" hidden></span></div>
@@ -629,6 +644,39 @@ html.lobon #veil{z-index:31}html.lobon #setSheet{z-index:32}html.lobon #veil2{z-
           <div class="srow2 sub2"><span>Темп речи</span><span class="stp"><button data-t="rate" data-d="-1" aria-label="Темп: меньше">−</button><b id="rateO"></b><button data-t="rate" data-d="1" aria-label="Темп: больше">+</button><input type="range" id="rate" min="0.6" max="1.6" step="0.1" value="1.2" hidden></span></div>
           <label class="srow2 sub2 sw2"><span>Показывать слово на экране</span><input type="checkbox" id="show" role="switch"></label>
           <details class="hint" hidden><summary class="diag">Что видит браузер</summary><pre id="vdiag"></pre></details></div></div>
+</section>
+<section class="sheet" id="rulesSheet" role="dialog" aria-modal="true" aria-label="Правила">
+  <div class="grab" aria-hidden="true"></div>
+  <div class="sh"><h2>Правила</h2></div>
+  <div class="opts"><div class="rules">
+    <p><b>Цель.</b> Запомнить слова по своим рисункам лучше соперников.</p>
+    <ol>
+      <li><b>Диктовка.</b> Команды рисуют по очереди. Голос диктует пронумерованные слова: «Один. Слон.» Рисующая команда быстро зарисовывает каждое — без букв и цифр.</li>
+      <li><b>Подсчёт.</b> Соперники по очереди называют номер. Рисующие смотрят на свой рисунок и вспоминают слово.</li>
+      <li><b>Очки.</b> Вспомнили — очко рисующим. Забыли — очко той команде, что спросила.</li>
+      <li><b>Вопросы.</b> У каждой команды соперников столько вопросов, сколько задано в настройках. Потом рисует следующая команда.</li>
+      <li><b>Победа.</b> Играйте, сколько хотите раундов: побеждает команда с большим счётом.</li>
+    </ol>
+    <p class="sub">Рисовать можно на бумаге или прямо на телефоне. Удалённо каждая команда играет со своего телефона по ссылке.</p>
+  </div></div>
+</section>
+<section class="sheet subsh" id="onlSheet" role="dialog" aria-modal="true" aria-label="Игра удалённо">
+  <div class="grab" aria-hidden="true"></div>
+  <div class="sh"><h2>Игра удалённо</h2></div>
+  <div class="opts"><div class="sin">
+    <ul class="rmlist">
+      <li>Вы создаёте комнату и отправляете ссылку. Каждая команда играет со своего телефона.</li>
+      <li>Ваша команда ходит первой. Порядок остальных можно поменять в комнате.</li>
+      <li>Рисуют на телефоне, голос звучит у всех. Слова соперникам видны только при подсчёте.</li>
+    </ul>
+    <div class="scard">
+      <div class="srow2"><span>Слов в раунде<small>сколько слов продиктует голос</small></span><span class="stp"><button data-t="rcnt" data-d="-1" aria-label="Слова: меньше">−</button><b id="rcntO"></b><button data-t="rcnt" data-d="1" aria-label="Слова: больше">+</button><input type="range" id="rcnt" min="5" max="50" step="1" value="25" hidden></span></div>
+      <div class="srow2"><span>Секунд на слово<small>время нарисовать одно слово</small></span><span class="stp"><button data-t="rgap" data-d="-1" aria-label="Секунды: меньше">−</button><b id="rgapO"></b><button data-t="rgap" data-d="1" aria-label="Секунды: больше">+</button><input type="range" id="rgap" min="1" max="10" step="0.5" value="2.5" hidden></span></div>
+      <div class="srow2"><span>Вопросов у команды<small>сколько номеров спрашивает каждый соперник</small></span><span class="stp"><button data-t="rqk" data-d="-1" aria-label="Вопросы: меньше">−</button><b id="rqkO"></b><button data-t="rqk" data-d="1" aria-label="Вопросы: больше">+</button><input type="range" id="rqk" min="1" max="10" step="1" value="3" hidden></span></div>
+    </div>
+    <p class="sub">Настройки можно поменять и потом, в комнате, пока игра не началась.</p>
+    <button class="nxgo" id="onlCreate">Создать комнату</button>
+  </div></div>
 </section>
 <section class="sheet subsh" id="themeSheet" role="dialog" aria-modal="true" aria-label="Темы">
   <div class="grab" aria-hidden="true"></div><div class="sh"><h2>Темы</h2></div>
@@ -912,6 +960,25 @@ $('revSend').addEventListener('click',async()=>{const lines=Object.entries(REC).
   if(!lines.length){toast('Пока ничего не отмечено');return}const t='Sketchback — плохо озвученные слова\n'+lines.join('\n');
   try{if(navigator.share){await navigator.share({text:t});return}}catch(e){if(e.name==='AbortError')return}
   try{await navigator.clipboard.writeText(t);toast('Список скопирован — вставьте его в чат с Claude')}catch(e){toast(t)}});
+
+// ---- режим: на одном устройстве / удалённо ----
+var modeSel='';
+function modeUI(){const on=!!ONLINE,m=on?'remote':(modeSel||'local');
+  document.querySelectorAll('#modeSeg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===m));
+  $('remoteCard').hidden=m!=='remote';
+  const own=on&&!!ONLINE.owner;
+  $('rmT').textContent=on?'Вы в онлайн-комнате'+(ost?' · '+ost.teams.length+' '+(ost.teams.length===1?'команда':ost.teams.length<5?'команды':'команд'):'')+'.':'Каждая команда играет со своего телефона по ссылке.';
+  $('onlL').firstChild.textContent=on?'Открыть комнату':'Создать комнату';$('onlS').textContent=on?(own?'ссылка, команды и настройки':'ссылка и команды'):'с описанием и настройками';$('onlO').textContent='';
+  if(!on){$('gameGrp').hidden=$('gameCard').hidden=m==='remote'}
+  $('modeHint').hidden=!modeSel.startsWith('leave');$('modeHint').textContent='Нажмите «На 1 устройстве» ещё раз, чтобы выйти из онлайн-игры.'}
+$('modeSeg').addEventListener('click',e=>{const b=e.target.closest('[data-mode]');if(!b)return;const m=b.dataset.mode;
+  if(ONLINE){if(m==='local'){if(modeSel==='leave'){onlSend({t:'leave'});setTimeout(()=>{location.href=location.pathname},150);return}modeSel='leave';clearTimeout(window.__mT);window.__mT=setTimeout(()=>{modeSel='';modeUI()},3500)}else modeSel='';modeUI();return}
+  modeSel=m;modeUI()});
+function rOut(){$('rcntO').textContent=rcnt.value;$('rgapO').textContent=String(rgap.value).replace('.',',');$('rqkO').textContent=rqk.value}
+[rcnt,rgap,rqk].forEach(i=>i.addEventListener('input',rOut));
+$('onlCreate').addEventListener('click',()=>{const A='abcdefghjkmnpqrstuvwxyz23456789',id=Array.from(crypto.getRandomValues(new Uint8Array(6)),b=>A[b%A.length]).join('');
+  store.set('onlNew',{room:id,cnt:+rcnt.value,gap:+rgap.value,k:+rqk.value});location.href=location.pathname+'?r='+id});
+$('rulesB').addEventListener('click',()=>openSheet('rulesSheet'));dragSheet($('rulesSheet'));dragSheet($('onlSheet'),closeSub);
 $('test').addEventListener('click',()=>{if(testOn){stopSpeech();testIcon(false)}else playTest('Слон. Велосипед. Радуга.')});
 
 const NUMW=['ноль','один','два','три','четыре','пять','шесть','семь','восемь','девять','десять','одиннадцать','двенадцать','тринадцать','четырнадцать','пятнадцать','шестнадцать','семнадцать','восемнадцать','девятнадцать'];
@@ -1277,6 +1344,7 @@ function onlMsg(m){
   else if(m.t==='pause'){ost.dict.paused=m.v;state=m.v?'pause':'play';if(m.v)stopSpeech();onlHint()}
   else if(m.t==='dictdone'){ost.dict.done=true;dictDone=true;say('Это было последнее слово');onlHint()}}
 function onlApply(st,full){const prev=ost,old=rounds;ost=st;ONLINE.owner=st.owner===ome;ONLINE.up=1;
+  {const nw=store.get('onlNew',null);if(nw&&nw.room===OQ&&ONLINE.owner&&st.phase==='lobby'){store.set('onlNew',null);if(nw.cnt!==st.settings.cnt||nw.gap!==st.settings.gap||nw.k!==st.settings.k)setTimeout(()=>onlSend({t:'settings',cnt:nw.cnt,gap:nw.gap,k:nw.k,cats:sel}),50)}}
   const n=st.teams.length,ph=st.phase;
   st.rounds.forEach((r,k)=>{if(!r.pics){const o=old[k];r.pics=o&&o.pics&&o.pics.length>=r.w.length?o.pics.slice(0,r.w.length):r.w.map(()=>[])}});
   tnames=st.teams.map(t=>t.name);tcol=[];
@@ -1313,13 +1381,13 @@ function onlSettingsUI(){const on=!!ONLINE,own=on&&!!ONLINE.owner;
   $('nt').closest('.srow2').hidden=on;$('tnames').hidden=on;$('drawCard').hidden=on;
   $('gameCard').hidden=on&&!own;$('gameGrp').hidden=on&&!own;$('newGame').hidden=on&&(!own||!ost||ost.phase==='lobby');
   $('onlO').textContent=on?'Комната':'Создать';$('onlS').textContent=on?(ost?ost.teams.length+' '+(ost.teams.length===1?'команда':ost.teams.length<5?'команды':'команд')+(own?' · вы создали':''):'подключаюсь…'):'с разных телефонов по ссылке';
-  const C=$('onlChip');C.hidden=!on;C.classList.toggle('off',on&&!(ows&&ows.readyState===1))}
+  modeUI();const C=$('onlChip');C.hidden=true;const S_=$('openSet');S_.classList.toggle('net',on);S_.classList.toggle('off',on&&!(ows&&ows.readyState===1));S_.setAttribute('aria-label',on?'Настройки · онлайн-игра'+(S_.classList.contains('off')?', нет связи':''):'Настройки')}
 function onlConnect(){if(ONLINE.dead)return;const proto=location.protocol==='https:'?'wss:':'ws:';
   try{ows=new WebSocket(proto+'//'+location.host+'/api/room/'+OQ+'/ws')}catch(e){return setTimeout(onlConnect,2000)}
   ows.onopen=()=>{oretry=0;onlSettingsUI();ows.send(JSON.stringify({t:'hello',cid:ome,name:store.get('onlName',''),tno:OT||undefined}))};
   ows.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch(x){return}onlMsg(m)};
   ows.onclose=()=>{onlSettingsUI();if(ONLINE.dead)return;if(ONLINE.up&&oretry===0)toast('Нет связи с комнатой — переподключаюсь…');setTimeout(onlConnect,Math.min(8000,700*2**oretry++))}}
-$('openOnl').addEventListener('click',()=>{if(ONLINE){closeCard();onlLobby();$('lob').hidden=false;return}
+$('openOnl').addEventListener('click',()=>{if(ONLINE){closeCard();onlLobby();$('lob').hidden=false;return}rcnt.value=25;rgap.value=2.5;rqk.value=3;rOut();openSub('onlSheet');return;
   const A='abcdefghjkmnpqrstuvwxyz23456789',id=Array.from(crypto.getRandomValues(new Uint8Array(6)),b=>A[b%A.length]).join('');location.href=location.pathname+'?r='+id});
 $('onlChip').addEventListener('click',()=>{onlLobby();$('lob').hidden=false});
 $('lobX').addEventListener('click',()=>{$('lob').hidden=true});
