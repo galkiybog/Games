@@ -433,6 +433,7 @@ body{background-image:none}
 .dbot .dart{min-width:88px;height:88px;border-radius:44px;font-size:40px;padding:0 24px}.dbot .dart svg{width:28px;height:28px}
 .onchip{position:relative;margin-right:8px}
 .onchip i{position:absolute;right:7px;top:7px;width:9px;height:9px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 2px var(--paper)}.onchip.off i{background:var(--bad)}
+#drawCard{margin-top:16px}
 .rev{position:fixed;inset:0;z-index:35;background:var(--bg);display:flex;flex-direction:column;max-width:620px;margin:0 auto;padding:max(16px,env(safe-area-inset-top)) 16px 0}
 .rev[hidden]{display:none!important}
 .revh{display:flex;align-items:center;justify-content:space-between;min-height:48px}.revh h2{font:700 var(--g-lg)/1.1 Caveat,cursive;margin:0}
@@ -549,6 +550,7 @@ html.lobon #veil{z-index:31}html.lobon #setSheet{z-index:32}html.lobon #veil2{z-
   <div class="grab" aria-hidden="true"></div>
   <div class="sh shrow"><h2 id="setT">Настройки</h2><button class="sdone" id="closeSet">Готово</button></div>
   <div class="opts" id="setS">
+    <div class="scard" id="drawCard"><label class="srow2 sw2"><span>Рисовать на телефоне</span><input type="checkbox" id="drawMode" role="switch"></label></div>
     <p class="grp">Режим</p>
     <div class="scard"><button class="srow2 nav" id="openOnl"><span>Онлайн-игра<small id="onlS">с разных телефонов по ссылке</small></span><i id="onlO">Создать</i></button></div>
     <p class="grp" id="gameGrp">Игра</p>
@@ -563,7 +565,6 @@ html.lobon #veil{z-index:31}html.lobon #setSheet{z-index:32}html.lobon #veil2{z-
     <div class="scard">
       <button class="srow2 nav" id="openVoice"><span>Голос</span><i id="vO">—</i></button>
       <button class="srow2 nav" id="openTheme"><span>Темы</span><i id="poolO"></i></button>
-      <label class="srow2 sw2"><span>Рисовать на телефоне</span><input type="checkbox" id="drawMode" role="switch"></label>
     </div>
     <div class="sfootl"><button class="link danger" id="newGame">Новая игра</button></div>
     <p class="sub">В базе слов: </p>
@@ -1140,7 +1141,7 @@ document.querySelector('#setS .sub').textContent='В базе '+totalAll+' сл�
 syncSet();renderTeams();setBtns();
 
 // ---- рисование ----
-$('drawMode').checked=store.get('drawMode',false);$('drawMode').addEventListener('change',e=>store.set('drawMode',e.target.checked));
+if(store.get('drawV',0)<1){store.set('drawMode',true);store.set('drawV',1)}$('drawMode').checked=store.get('drawMode',true);$('drawMode').addEventListener('change',e=>store.set('drawMode',e.target.checked));
 let ci=0,stk=null,saveT=null;const dc=$('dc'),dx=dc.getContext('2d');
 const DR=()=>rounds[rounds.length-1];
 function strokeAll(ctx,strokes,W,H){ctx.lineCap='round';ctx.lineJoin='round';ctx.strokeStyle='#1d1c22';ctx.fillStyle='#1d1c22';ctx.lineWidth=Math.max(2,Math.min(W,H)*.011);
@@ -1309,7 +1310,7 @@ function onlLobby(){if(!ONLINE||!ost||ONLINE.dead)return;const me=onlMe(),own=!!
   $('lobSet').disabled=!own;$('lobSet').querySelector('b').textContent=own?'Настройки игры':'Настройки игры — меняет создатель';
   function n2(){return ost.teams.length<2}}
 function onlSettingsUI(){const on=!!ONLINE,own=on&&!!ONLINE.owner;
-  $('nt').closest('.srow2').hidden=on;$('tnames').hidden=on;$('drawMode').closest('.srow2').hidden=on;
+  $('nt').closest('.srow2').hidden=on;$('tnames').hidden=on;$('drawCard').hidden=on;
   $('gameCard').hidden=on&&!own;$('gameGrp').hidden=on&&!own;$('newGame').hidden=on&&(!own||!ost||ost.phase==='lobby');
   $('onlO').textContent=on?'Комната':'Создать';$('onlS').textContent=on?(ost?ost.teams.length+' '+(ost.teams.length===1?'команда':ost.teams.length<5?'команды':'команд')+(own?' · вы создали':''):'подключаюсь…'):'с разных телефонов по ссылке';
   const C=$('onlChip');C.hidden=!on;C.classList.toggle('off',on&&!(ows&&ows.readyState===1))}
