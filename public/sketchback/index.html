@@ -853,8 +853,9 @@ try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
 function fnv(t){let h=0x811c9dc5;for(let i=0;i<t.length;i++){h^=t.charCodeAt(i);h=Math.imul(h,0x01000193)>>>0}return h.toString(16).padStart(8,'0')}
 var normK=t=>t.toLowerCase().replace(/[^а-яёa-z0-9 \-]/g,' ').replace(/\s+/g,' ').trim();
 var clipURL=t=>'voice/'+recV+'/'+fnv(normK(t))+'.mp3';
-var SILENT='data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA=';
-function auUnlock(){if(auUnl)return;auUnl=true;AUS.forEach(a=>{try{a.src=SILENT;const p=a.play();if(p)p.catch(()=>{auUnl=false})}catch(e){auUnl=false}})}
+var SILENT='data:audio/wav;base64,UklGRtQEAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YbAEAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIA=';
+// iOS разрешает звук только после касания. Разблокируем каждый плеер тихим звуком, но никогда не трогаем тот, что сейчас играет.
+function auUnlock(){AUS.forEach(a=>{if(a.__ok||!a.paused)return;try{a.src=SILENT;const p=a.play();if(p)p.then(()=>{a.__ok=true}).catch(()=>{});else a.__ok=true}catch(e){}})}
 document.addEventListener('pointerdown',auUnlock,true);
 // клипы всегда играем из blob: так не мешает кэш сервис-воркера (iOS не любит аудио из кэша без Range)
 function clipSrc(t){const u=clipURL(t);let p=clipBlobs.get(u);if(p)return p;
@@ -863,15 +864,15 @@ function preloadClips(list){if(!recV)return;list.forEach(t=>clipSrc(t).catch(()=
 function preloadRound(ws){preloadClips(['Начали','Это было последнее слово','Стоп! Время вышло',...ws.map((w,i)=>numW(i+1)),...ws])}
 function stopSpeech(){auTok++;if(typeof testIcon==='function'&&testOn){testTok++;testIcon(false)}AUS.forEach(a=>{try{a.pause()}catch(e){}});if(synth)try{synth.cancel()}catch(e){}}
 function say(text,check){
-  const o={onend:null},tok=++auTok,parts=String(text).split(/\.\s*/).map(x=>x.trim()).filter(Boolean),srcs=parts.map(p=>clipSrc(p));let i=0;auUnl=true;
+  const o={onend:null},tok=++auTok,parts=String(text).split(/\.\s*/).map(x=>x.trim()).filter(Boolean),srcs=parts.map(p=>clipSrc(p));let i=0;
   srcs.forEach(p=>p.catch(()=>{}));const rt=Math.max(.5,Math.min(2,+rate.value||1));
-  const step=()=>{if(tok!==auTok)return;if(i>=parts.length){o.onend&&o.onend();return}const k=i++,ph=parts[k],el=AUS[k%2];
+  const step=(retry)=>{if(tok!==auTok)return;if(i>=parts.length&&!retry){o.onend&&o.onend();return}const k=retry?i-1:i++,ph=parts[k];let el=AUS[k%2];const ot=AUS[(k+1)%2];if(retry||(!el.__ok&&ot.__ok&&ot.paused))el=ot;
     let failed=false;const fail=()=>{if(failed||tok!==auTok)return;failed=true;warn(navigator.onLine?'Не получилось загрузить озвучку слова — проверьте интернет.':'Нет интернета, а эта тема не скачана. Скачайте голос в настройках голоса.');setTimeout(step,300)};
     srcs[k].then(src=>{if(tok!==auTok)return;if(el.src!==src)el.src=src;
       el.onended=()=>{if(tok===auTok)setTimeout(step,i<parts.length?CLIPGAP:0)};el.onerror=fail;el.defaultPlaybackRate=el.playbackRate=rt;try{el.preservesPitch=true}catch(e){}
-      const pr=el.play();if(pr)pr.then(()=>{heard=true;warn('')}).catch(e=>{if(tok!==auTok)return;if(e&&e.name==='NotAllowedError'){auUnl=false;warn('Браузер не дал включить звук — нажмите кнопку ещё раз.')}else fail()});
+      const pr=el.play();if(pr)pr.then(()=>{el.__ok=true;heard=true;warn('')}).catch(e=>{if(tok!==auTok)return;if(e&&e.name==='NotAllowedError'){el.__ok=false;const ot2=AUS.find(x=>x!==el);if(!retry&&ot2.__ok&&ot2.paused){step(true);return}warn('Браузер не дал включить звук — коснитесь экрана.');fail()}else fail()});
       // следующий клип заранее грузим во второй плеер — тогда пауза между числом и словом минимальная
-      if(k+1<parts.length)srcs[k+1].then(s2=>{if(tok!==auTok)return;const e2=AUS[(k+1)%2];if(e2.src!==s2){e2.src=s2;try{e2.load()}catch(x){}}}).catch(()=>{})},fail)};
+      if(k+1<parts.length)srcs[k+1].then(s2=>{if(tok!==auTok)return;const e2=AUS.find(x=>x!==el);if(!e2.paused)return;if(e2.src!==s2){e2.src=s2;try{e2.load()}catch(x){}}}).catch(()=>{})},fail)};
   step();return o}
 function loadVoices(){if(!synth)return;voices=synth.getVoices();
   const ru=voices.filter(v=>/^ru/i.test(v.lang)||/russian|рус/i.test(v.name));
