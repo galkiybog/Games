@@ -741,7 +741,8 @@ const CATS={
 };
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-var ONLINE=null;const GAMEK=new Set(['rounds','turn','tnames','phase','used','nteams','qk','cnt','gap','tcol','drawMode']);
+var ONLINE=null,APP_VER='20 от 20.12.2026'; // при каждом обновлении менять вместе с версией кэша в sw.js
+const GAMEK=new Set(['rounds','turn','tnames','phase','used','nteams','qk','cnt','gap','tcol','drawMode']);
 const store={get(k,d){try{const v=localStorage.getItem('w25.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},
   set(k,v){if(window.ONLINE&&GAMEK.has(k))return;try{localStorage.setItem('w25.'+k,JSON.stringify(v))}catch(e){}}};
 const pretty=w=>{const keepHy=['хот-дог','ковёр-самолёт','дед-мороз','тыква-фонарь','кресло-качалка','ключ-карта'];return keepHy.includes(w)?w:w.replace(/-/g,' ')};
@@ -1205,7 +1206,7 @@ $('doneCount').addEventListener('click',closeCard);$('close').addEventListener('
 $('copy').addEventListener('click',async()=>{const r=R();if(!r)return;try{await navigator.clipboard.writeText(r.w.map((w,i)=>(i+1)+'. '+w).join('\n'));toast('Список скопирован')}catch(e){toast('Не удалось скопировать')}});
 let tt;function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),2200)}
 
-document.querySelector('#setS .sub').textContent='В базе '+totalAll+' слов';
+document.querySelector('#setS .sub').textContent='В базе '+totalAll+' слов · версия '+APP_VER;
 syncSet();renderTeams();setBtns();
 
 // ---- рисование ----
