@@ -443,6 +443,7 @@ body{background-image:none}
 #onlCreate{width:100%;margin:12px 0 8px}
 .rules{padding:6px 18px 24px;line-height:1.45;font-size:var(--f-md)}.rules ol{padding-left:22px;margin:10px 0}.rules li{margin:0 0 10px}.rules p{margin:6px 0}
 #drawCard{margin-top:16px}
+.updb{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(96px + env(safe-area-inset-bottom));z-index:40;border:0;border-radius:22px;min-height:44px;padding:0 18px;background:var(--ink);color:var(--paper);font:600 var(--f-sm) Rubik,system-ui,sans-serif;box-shadow:0 10px 30px -10px #0008;max-width:calc(100% - 32px)}.updb[hidden]{display:none}
 .rev{position:fixed;inset:0;z-index:35;background:var(--bg);display:flex;flex-direction:column;max-width:620px;margin:0 auto;padding:max(16px,env(safe-area-inset-top)) 16px 0}
 .rev[hidden]{display:none!important}
 .revh{display:flex;align-items:center;justify-content:space-between;min-height:48px}.revh h2{font:700 var(--g-lg)/1.1 Caveat,cursive;margin:0}
@@ -717,6 +718,7 @@ html.lobon #veil{z-index:31}html.lobon #setSheet{z-index:32}html.lobon #veil2{z-
     <div class="lobf"><button class="nxgo" id="lobGo" disabled>Готов</button><button class="link" id="lobExit">Выйти из онлайн-игры</button></div>
   </div>
 </div>
+<button class="updb" id="updB" hidden></button>
 <div class="toast" id="toast"></div>
 
 <script>
@@ -741,7 +743,7 @@ const CATS={
 };
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-var ONLINE=null,APP_VER='20 от 20.12.2026'; // при каждом обновлении менять вместе с версией кэша в sw.js
+var ONLINE=null,APP_N=21,APP_VER='21 от 20.12.2026'; // при каждом обновлении менять вместе с версией кэша в sw.js
 const GAMEK=new Set(['rounds','turn','tnames','phase','used','nteams','qk','cnt','gap','tcol','drawMode']);
 const store={get(k,d){try{const v=localStorage.getItem('w25.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},
   set(k,v){if(window.ONLINE&&GAMEK.has(k))return;try{localStorage.setItem('w25.'+k,JSON.stringify(v))}catch(e){}}};
@@ -981,6 +983,15 @@ function rOut(){$('rcntO').textContent=rcnt.value;$('rgapO').textContent=String(
 $('onlCreate').addEventListener('click',()=>{const A='abcdefghjkmnpqrstuvwxyz23456789',id=Array.from(crypto.getRandomValues(new Uint8Array(6)),b=>A[b%A.length]).join('');
   store.set('onlNew',{room:id,cnt:+rcnt.value,gap:+rgap.value,k:+rqk.value});location.href=location.pathname+'?r='+id});
 $('rulesB').addEventListener('click',()=>openSheet('rulesSheet'));dragSheet($('rulesSheet'));dragSheet($('onlSheet'),closeSub);
+
+// ---- обновления: проверяем version.json при открытии игры и раз в минуту ----
+function quietNow(){return state==='idle'&&$('draw').hidden&&$('bd').hidden&&$('lob').hidden&&$('rev').hidden&&!document.querySelector('.sheet.on')}
+async function checkUpdate(){if(!navigator.onLine)return;try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(!(+j.n>APP_N))return;
+  try{const reg=await navigator.serviceWorker?.getRegistration();reg&&reg.update()}catch(e){}
+  if(quietNow()){location.reload();return}
+  const B=$('updB');B.textContent='Вышла версия '+j.n+' — нажмите, чтобы обновить';B.hidden=false}catch(e){}}
+$('updB').addEventListener('click',()=>{if(state!=='idle'){toast('Обновлю, когда закончится диктовка');return}location.reload()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});setInterval(()=>{if(!document.hidden)checkUpdate()},60000);setTimeout(checkUpdate,2500);
 $('test').addEventListener('click',()=>{if(testOn){stopSpeech();testIcon(false)}else playTest('Слон. Велосипед. Радуга.')});
 
 const NUMW=['ноль','один','два','три','четыре','пять','шесть','семь','восемь','девять','десять','одиннадцать','двенадцать','тринадцать','четырнадцать','пятнадцать','шестнадцать','семнадцать','восемнадцать','девятнадцать'];
